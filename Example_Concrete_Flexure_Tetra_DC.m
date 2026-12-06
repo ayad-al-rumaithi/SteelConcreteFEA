@@ -36,12 +36,59 @@ end
 Tetrahedrons(II,:)=[];
 
 Material{1,1}.Name='Concrete';
-Material{1,1}.E=30000;                                         %Modulus of elasticity of concrete
-Material{1,1}.v=0.2;                                           %Poisson ratio of concrete
-Material{1,1}.f_t=3.33;
-Material{1,1}.G_f=0.124;
-Material{1,1}.f_c=29; 
+Material{1,1}.E=30000;                  %Modulus of elasticity of concrete
+Material{1,1}.v=0.2;                    %Poisson ratio of concrete
 Material{1,1}.Type='Damage Plasticity Model';
+
+%Plasticity parameters
+Material{1,1}.psi=35;
+Material{1,1}.ecc=0.1;
+Material{1,1}.Kc=2/3;
+Material{1,1}.rb0_rc0=1.16;
+
+%Tensile stress versus cracking displacement
+Material{1,1}.Tension_Stress_Displacement=[
+    0           3.33000
+    0.03723724  0.66600
+    0.18544157  0.00333
+];
+
+%Tensile damage versus cracking displacement
+Material{1,1}.Tension_Damage_Displacement=[
+    0           0
+    0.03723724  0.60
+    0.18544157  0.99
+];
+
+%Compressive stress versus inelastic strain
+Material{1,1}.Compression_Stress=[
+    0           11.600
+    0.000100    17.400
+    0.000300    23.200
+    0.000600    27.550
+    0.00103333  29.000
+    0.001500    27.550
+    0.002000    23.200
+    0.003000    14.500
+    0.004000     7.250
+    0.006000     2.900
+    0.010000     0.290
+];
+
+%Compressive damage versus inelastic strain
+Material{1,1}.Compression_Damage=[
+    0           0
+    0.000100    0
+    0.000300    0
+    0.000600    0
+    0.00103333  0
+    0.001500    0.05
+    0.002000    0.15
+    0.003000    0.35
+    0.004000    0.55
+    0.006000    0.75
+    0.010000    0.90
+];
 
 Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method
 Analysis_Options.Max_Iterations=50;                            %Solver max number of iterations

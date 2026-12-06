@@ -70,7 +70,6 @@ end
 %--------------------------------------------------------------------------
 if strcmp(Element_Type,'truss2')            %Truss Element
 Element_Category='Bar';    
-F_eq=1;    
 if N_Int==1
 r=[0];
 w=[2];
@@ -100,8 +99,10 @@ if strcmp(Element_Category,'Solid')...      %Solid Elements
 || strcmp(Element_Category,'Solid TL')       
 Vol=w'*J_det;
 Element.Vol=Vol;
-if isfield(Material,'G_f')   %use normalized fracture energy
 l_eq=(F_eq*Vol)^(1/3);
+if strcmp(Material.Type,'Damage Plasticity Model')
+Material_hat=DPM_Preprocess_Material(Material,l_eq);
+elseif isfield(Material,'G_f')   %use normalized fracture energy
 Material_hat=rmfield(Material_hat,'G_f');
 Material_hat.g_f=Material.G_f/l_eq;
 end
@@ -135,11 +136,6 @@ end
 if strcmp(Element_Category,'Bar')           %Bar Elements
 Length=w'*J_det;
 Element.Length=Length;
-if isfield(Material,'G_f')   %use normalized fracture energy
-l_eq=F_eq*Length;
-Material_hat=rmfield(Material_hat,'G_f');
-Material_hat.g_f=Material.G_f/l_eq;
-end
 A=Element.A; %section area
 for i=1:1:N_Int   
 e=B{i}*UU; 
