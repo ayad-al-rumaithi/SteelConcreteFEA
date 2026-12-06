@@ -39,7 +39,7 @@ Material{1,1}.Tension_Stress_Displacement=[
 
 %Tensile damage versus cracking displacement
 Material{1,1}.Tension_Damage_Displacement=[
-    3*0           0*3
+    3*0           0
     3*0.03723724  0.60
     3*0.18544157  0.99
 ];
