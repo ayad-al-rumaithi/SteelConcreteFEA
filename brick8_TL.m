@@ -1,4 +1,4 @@
-function [J_det, B, G]=brick8_TL(V,UU,r,s,t)
+function [J_det, B, B_e, G]=brick8_TL(V,UU,r,s,t)
 
 % Shape functions used:
 % N(1)=1/8*(1-r)*(1-s)*(1-t);
@@ -74,5 +74,6 @@ A=[d_u_x  0      0      d_v_x  0      0      d_w_x  0      0    ;...
 B_nl=A*G;   
     
 B=B_o+B_nl;
+B_e=B_o+0.5*B_nl;
 
 end

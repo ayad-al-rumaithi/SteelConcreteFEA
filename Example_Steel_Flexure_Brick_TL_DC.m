@@ -7,7 +7,7 @@ H=50;    %Height
 nx=5; 
 nz=5; 
 L=2000;  %Length
-t=100;
+t=25;
 
 y=[0 L];
 

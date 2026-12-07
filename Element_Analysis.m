@@ -64,7 +64,7 @@ t=1/sqrt(3)*[-1; -1; -1; -1; 1; 1; 1; 1];
 w=[1; 1; 1; 1; 1; 1; 1; 1];
 end
 for i=1:1:N_Int
-[J_det(i), B{i}, G{i}]=brick8_TL(V,UU,r(i),s(i),t(i));
+[J_det(i), B{i}, B_e{i}, G{i}]=brick8_TL(V,UU,r(i),s(i),t(i));
 end
 end
 %--------------------------------------------------------------------------
@@ -107,7 +107,11 @@ Material_hat=rmfield(Material_hat,'G_f');
 Material_hat.g_f=Material.G_f/l_eq;
 end
 for i=1:1:N_Int   
-e=B{i}*UU; 
+if strcmp(Element_Category,'Solid TL')
+e=B_e{i}*UU;
+else
+e=B{i}*UU;
+end
 [Integration_Points{i},D]=Material_Model(Material_hat,Integration_Points{i},e);
 K=K+w(i)*J_det(i)*B{i}'*D*B{i};
 s=Integration_Points{i}.s;
