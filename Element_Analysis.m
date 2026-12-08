@@ -10,7 +10,6 @@ B=cell(N_Int,1);
 G=cell(N_Int,1);
 K=zeros(NUU,NUU);
 f=zeros(NUU,1);
-Material_hat=Material;
 %--------------------------------------------------------------------------
 if strcmp(Element_Type,'wdg6')              %Wedge Element
 Element_Category='Solid';    
@@ -100,12 +99,7 @@ if strcmp(Element_Category,'Solid')...      %Solid Elements
 Vol=w'*J_det;
 Element.Vol=Vol;
 l_eq=(F_eq*Vol)^(1/3);
-if strcmp(Material.Type,'Damage Plasticity Model')
-Material_hat=DPM_Preprocess_Material(Material,l_eq);
-elseif isfield(Material,'G_f')   %use normalized fracture energy
-Material_hat=rmfield(Material_hat,'G_f');
-Material_hat.g_f=Material.G_f/l_eq;
-end
+Material_hat=Material_Preprocess(Material,l_eq);
 for i=1:1:N_Int   
 if strcmp(Element_Category,'Solid TL')
 e=B_e{i}*UU;
@@ -140,6 +134,8 @@ end
 if strcmp(Element_Category,'Bar')           %Bar Elements
 Length=w'*J_det;
 Element.Length=Length;
+l_eq=Length;
+Material_hat=Material_Preprocess(Material,l_eq);
 A=Element.A; %section area
 for i=1:1:N_Int   
 e=B{i}*UU; 
@@ -154,6 +150,8 @@ end
 end
 %--------------------------------------------------------------------------
 if strcmp(Element_Category,'Spring')        %Spring Elements
+l_eq=[];
+Material_hat=Material_Preprocess(Material,l_eq);
 for i=1:1:N_Int   
 e=B{i}*UU; 
 [Integration_Points{i},D]=Material_Model(Material_hat,Integration_Points{i},e);

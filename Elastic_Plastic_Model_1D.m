@@ -3,7 +3,7 @@ function [Material_State,D]=Elastic_Plastic_Model_1D(Material,Material_State,e)
 %Material properties
 %--------------------
 E=Material.E;
-f_y=Material.f_y;
+H=Material.Yield_Stress;
 
 %Values from previous step
 %-------------------------
@@ -18,8 +18,9 @@ s_e=s_i+E*d_e;
 
 %Calculate yield function 
 %-------------------------
-s_h=f_y+0*E*k_i;  %Hardening Law 
-h=0*E; %Hardening Law Derivative
+j=find(H(:,1)<=k_i,1,'last');
+h=H(j,3);
+s_h=H(j,2)+h*(k_i-H(j,1));
 f=abs(s_e)-s_h;
 
 if f<0
@@ -27,11 +28,21 @@ s=s_e;
 k=k_i;
 D=E;
 else
-%Return mapping
-%----------------
-dk=f/(E+h);
-s=(1-dk*E/abs(s_e))*s_e;
-k=k_i+dk;
+% Piecewise-linear return mapping. Search successive segments.
+% E*(k-k_i)+yield(k)=abs(s_e).
+k=k_i;
+while true
+h=H(j,3);
+s_h=H(j,2)+h*(k-H(j,1));
+dk=(abs(s_e)-E*(k-k_i)-s_h)/(E+h);
+if j==size(H,1) || k+dk<H(j+1,1)
+    k=k+max(0,dk);
+    break;
+end
+k=H(j+1,1);
+j=j+1;
+end
+s=sign(s_e)*(H(j,2)+h*(k-H(j,1)));
 D=E*h/(E+h);
 end
 

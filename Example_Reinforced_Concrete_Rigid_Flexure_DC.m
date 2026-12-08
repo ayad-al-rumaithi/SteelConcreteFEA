@@ -76,7 +76,8 @@ Material{1,1}.Compression_Damage=[
 
 Material{2,1}.Name='Reinforcement Steel';
 Material{2,1}.E=200000;                                         %Modulus of elasticity of concrete
-Material{2,1}.f_y=400;
+Material{2,1}.Yield_Stress=[0    400;
+                           0.2 440];
 Material{2,1}.Type='Elastic Plastic Model 1D';
 
 Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method
