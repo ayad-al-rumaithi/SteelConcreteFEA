@@ -15,6 +15,19 @@ case 'Elastic Plastic Model 1D'
     h=diff(H(:,2))./diff(H(:,1));
     assert(all(isfinite(h)) && all(h>-Material.E),'Yield stress slopes must be finite and greater than -E.');
     Material_hat.Yield_Stress=[H,[h;0]];
+case 'Elastic Plastic Model'
+    % Yield_Stress: [accumulated plastic strain, yield stress].
+    H=Material.Yield_Stress;
+    validateattributes(Material.E,{'numeric'},{'scalar','real','finite','positive'});
+    validateattributes(H,{'numeric'},{'2d','real','finite','nonempty','ncols',2});
+    validateattributes(Material.v,{'numeric'},{'scalar','real','finite','>',-1,'<',0.5});
+    G=Material.E/(2*(1+Material.v));
+    H=double(H);
+    assert(H(1,1)==0 && all(diff(H(:,1))>0),'Plastic strain knots must start at zero and increase strictly.');
+    assert(all(H(:,2)>0),'Yield stresses must be positive.');
+    h=diff(H(:,2))./diff(H(:,1));
+    assert(all(isfinite(h)) && all(h>-3*G),'Yield stress slopes must be finite and greater than -3G.');
+    Material_hat.Yield_Stress=[H,[h;0]];
 case 'Damage Plasticity Model'
     % Characteristic-length regularization and conversion of uniaxial concrete
     % stress and damage curves to constitutive tables.

@@ -26,7 +26,7 @@ Nodes3D(:,1)=Nodes3D(:,1)+A;                                   %Adding geometric
 Material{1,1}.Name='Steel';
 Material{1,1}.E=200000;                                        %Modulus of elasticity of steel
 Material{1,1}.v=0.3;                                           %Poisson ratio of steel
-Material{1,1}.f_y=400;                                         %Yield Stress of steel
+Material{1,1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
 Material{1,1}.Type='Elastic Plastic Model';
 
 Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method
