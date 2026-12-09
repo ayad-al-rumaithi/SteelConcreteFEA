@@ -81,9 +81,7 @@ Material{2,1}.Yield_Stress=[0    400;
 Material{2,1}.Type='Elastic Plastic Model 1D';
 
 Material{3,1}.Name='Bond';
-Material{3,1}.Tao_0=4000;
-Material{3,1}.delta_0=1;
-Material{3,1}.delta_max=8;
+Material{3,1}.Traction=[0 0;1 4000;8 0];
 Material{3,1}.Type='Traction Seperation Model 1D';
 
 Material{4,1}.Name='Stiff Spring';

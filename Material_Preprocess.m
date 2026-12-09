@@ -28,6 +28,19 @@ case 'Elastic Plastic Model'
     h=diff(H(:,2))./diff(H(:,1));
     assert(all(isfinite(h)) && all(h>-3*G),'Yield stress slopes must be finite and greater than -3G.');
     Material_hat.Yield_Stress=[H,[h;0]];
+case 'Traction Seperation Model 1D'
+    % Traction: [absolute separation, traction magnitude].
+    H=Material.Traction;
+    validateattributes(H,{'numeric'},{'2d','real','finite','ncols',2});
+    H=double(H);
+    assert(size(H,1)>=2,'Traction table needs at least two rows.');
+    assert(all(H(1,:)==0) && all(diff(H(:,1))>0),'Separation knots must start at the origin and increase strictly.');
+    assert(all(H(:,2)>=0) && H(2,2)>0,'Traction must be nonnegative with positive initial stiffness.');
+    h=diff(H(:,2))./diff(H(:,1));
+    K=H(2:end,2)./H(2:end,1);
+    assert(all(isfinite(h)) && all(isfinite(K)),'Traction slopes must be finite.');
+    assert(all(diff(K)<=0),'Secant stiffness must be non-increasing.');
+    Material_hat.Traction=[H,[h;0]];
 case 'Damage Plasticity Model'
     % Characteristic-length regularization and conversion of uniaxial concrete
     % stress and damage curves to constitutive tables.
