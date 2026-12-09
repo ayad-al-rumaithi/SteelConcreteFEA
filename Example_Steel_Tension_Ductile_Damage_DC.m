@@ -18,9 +18,12 @@ R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));
 Material{1,1}.Name='Steel';
 Material{1,1}.E=200000;                                        %Modulus of elasticity of steel
 Material{1,1}.v=0.3;                                           %Poisson ratio of steel
-Material{1,1}.f_y=400;                                         %Yield Stress of steel
-Material{1,1}.Ep_eqv_0=0.112;
-Material{1,1}.G_f=120;                                         %Gf or gf 
+Material{1,1}.Yield_Stress=[0 400;0.2 440];
+Material{1,1}.Ep_eqv_0=0.1;
+Material{1,1}.Damage_Displacement=[
+    0.000   0.0000;
+    0.200   0.6754;
+    1.200   0.9999];
 Material{1,1}.Type='Elastic Plastic Ductile Damage Model';
 
 Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method

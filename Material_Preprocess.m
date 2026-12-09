@@ -95,10 +95,34 @@ case 'Damage Plasticity Model'
     Material_hat=prepare(Material,'Compression',l_eq);
     Material_hat=prepare(Material_hat,'Tension',l_eq);
 case 'Elastic Plastic Ductile Damage Model'
-    if ~isempty(l_eq) && isfield(Material,'G_f')
-        Material_hat=rmfield(Material_hat,'G_f');
-        Material_hat.g_f=Material.G_f/l_eq;
+    % Use the same effective-stress hardening table as the plastic model.
+    M=Material;
+    M.Type='Elastic Plastic Model';
+    M=Material_Preprocess(M,l_eq);
+    Material_hat.Yield_Stress=M.Yield_Stress;
+    validateattributes(Material.Ep_eqv_0,{'numeric'},{'scalar','real','finite','nonnegative'});
+    % Damage: [plastic strain after initiation, damage].
+    % Damage_Displacement: [plastic displacement after initiation, damage].
+    a=isfield(Material,'Damage');
+    b=isfield(Material,'Damage_Displacement');
+    assert(xor(a,b),'Supply exactly one damage table.');
+    if b
+        validateattributes(l_eq,{'numeric'},{'scalar','real','finite','positive'});
+        H=Material.Damage_Displacement;
+    else
+        H=Material.Damage;
     end
+    validateattributes(H,{'numeric'},{'2d','real','finite','nonempty','ncols',2});
+    H=double(H);
+    assert(all(H(1,:)==0) && all(diff(H(:,1))>0),'Damage knots must start at the origin and increase strictly.');
+    assert(all(H(:,2)>=0 & H(:,2)<1) && all(diff(H(:,2))>=0),'Damage must be nondecreasing in [0,1).');
+    if b
+        H(:,1)=H(:,1)/l_eq;
+        Material_hat=rmfield(Material_hat,'Damage_Displacement');
+    end
+    h=diff(H(:,2))./diff(H(:,1));
+    assert(all(isfinite(h)) && all(isfinite(H(:))) && all(diff(H(:,1))>0),'Invalid damage table.');
+    Material_hat.Damage=[H,[h;0]];
 end
 end
 
