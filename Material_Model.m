@@ -36,6 +36,15 @@ if strcmp(Material.Type,'Elastic Plastic Ductile Damage Model')
 
 end
 
+%Mohr Coulomb Model
+%-------------------------------------
+
+if strcmp(Material.Type,'Mohr Coulomb Model')   
+
+[Material_State,D]=Mohr_Coulomb_Model(Material,Material_State,e);
+
+end
+
 %Elastic Model 1D
 %-------------------------------------
 

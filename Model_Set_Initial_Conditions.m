@@ -25,6 +25,10 @@ Initial_Elastic_Plastic_Ductile_Damage_Model.k=0;
 Initial_Elastic_Plastic_Ductile_Damage_Model.k_D=0;
 Initial_Elastic_Plastic_Ductile_Damage_Model.d=0;
 
+Initial_Mohr_Coulomb_Model_State.e=[0; 0; 0; 0; 0; 0];
+Initial_Mohr_Coulomb_Model_State.s=[0; 0; 0; 0; 0; 0];
+Initial_Mohr_Coulomb_Model_State.k=0;
+
 Initial_Elastic_Model_1D_State.e=0;
 Initial_Elastic_Model_1D_State.s=0;
 
@@ -57,6 +61,9 @@ Material_State=Initial_Damage_Plasticity_Model_State;
 end
 if strcmp(Model.Material{m}.Type,'Elastic Plastic Ductile Damage Model')
 Material_State=Initial_Elastic_Plastic_Ductile_Damage_Model;
+end
+if strcmp(Model.Material{m}.Type,'Mohr Coulomb Model')
+Material_State=Initial_Mohr_Coulomb_Model_State;
 end
 if strcmp(Model.Material{m}.Type,'Elastic Model 1D')
 Material_State=Initial_Elastic_Model_1D_State;

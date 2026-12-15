@@ -28,6 +28,26 @@ case 'Elastic Plastic Model'
     h=diff(H(:,2))./diff(H(:,1));
     assert(all(isfinite(h)) && all(h>-3*G),'Yield stress slopes must be finite and greater than -3G.');
     Material_hat.Yield_Stress=[H,[h;0]];
+case 'Mohr Coulomb Model'
+    % Cohesion: [accumulated plastic multiplier, cohesion].
+    H=Material.Cohesion;
+    validateattributes(Material.E,{'numeric'},{'scalar','real','finite','positive'});
+    validateattributes(H,{'numeric'},{'2d','real','finite','nonempty','ncols',2});
+    validateattributes(Material.v,{'numeric'},{'scalar','real','finite','>',-1,'<',0.5});
+    validateattributes(Material.phi,{'numeric'},{'scalar','real','finite','>',0,'<',90});
+    validateattributes(Material.psi,{'numeric'},{'scalar','real','finite','>=',0,'<=',Material.phi});
+    H=double(H);
+    assert(H(1,1)==0 && all(diff(H(:,1))>0),'Cohesion knots must start at zero and increase strictly.');
+    assert(all(H(:,2)>=0),'Cohesion must be nonnegative.');
+    h=diff(H(:,2))./diff(H(:,1));
+    assert(all(isfinite(h)),'Cohesion slopes must be finite.');
+    % Restrict softening to positive consistency denominators, including
+    % the hydrostatic apex. Zero dilation cannot satisfy the apex bound
+    % for negative slopes. This is a local return-mapping restriction.
+    K=Material.E/(3*(1-2*Material.v));
+    h_min=-2*K*sind(Material.psi)*tand(Material.phi);
+    assert(all(h>=0 | h>h_min),'Mohr-Coulomb softening slopes must exceed -2*K*sin(psi)*tan(phi).');
+    Material_hat.Cohesion=[H,[h;0]];
 case 'Traction Seperation Model 1D'
     % Traction: [absolute separation, traction magnitude].
     H=Material.Traction;

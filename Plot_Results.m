@@ -74,7 +74,7 @@ for j=1:1:No_Int_Points
 e=e+Model.Element{i}.Integration_Points{j}.e/No_Int_Points;    
 s=s+Model.Element{i}.Integration_Points{j}.s/No_Int_Points;    
 
-if strcmp(Model.Material{Model.Element{i}.Material}.Type,'Elastic Plastic Model') || strcmp(Model.Material{Model.Element{i}.Material}.Type,'Elastic Plastic Model 1D')   
+if strcmp(Model.Material{Model.Element{i}.Material}.Type,'Elastic Plastic Model') || strcmp(Model.Material{Model.Element{i}.Material}.Type,'Elastic Plastic Model 1D') || strcmp(Model.Material{Model.Element{i}.Material}.Type,'Mohr Coulomb Model')   
 k=k+Model.Element{i}.Integration_Points{j}.k/No_Int_Points;                
 end
 
