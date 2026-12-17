@@ -82,7 +82,7 @@ Material{2,1}.Type='Elastic Plastic Model 1D';
 
 Material{3,1}.Name='Bond';
 Material{3,1}.Traction=[0 0;1 4000;8 0];
-Material{3,1}.Type='Traction Seperation Model 1D';
+Material{3,1}.Type='Traction Separation Model 1D';
 
 Material{4,1}.Name='Stiff Spring';
 Material{4,1}.E=100000000;
@@ -241,8 +241,8 @@ Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,8,1);
 title('Stress in y-direction');
 
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,8,2);
-title('Stress in y-direction');
+Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,7,2);
+title('Axial Stress');
 
 Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,18);
 title('Tensile Damage');

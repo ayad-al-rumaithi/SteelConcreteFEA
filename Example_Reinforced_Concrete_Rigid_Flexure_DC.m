@@ -204,8 +204,8 @@ Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,8,1);
 title('Stress in y-direction');
 
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,8,2);
-title('Stress in y-direction');
+Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,7,2);
+title('Axial Stress');
 
 Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,18);
 title('Tensile Damage');

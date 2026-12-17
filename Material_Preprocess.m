@@ -1,6 +1,9 @@
 function Material_hat=Material_Preprocess(Material,l_eq)
 % Element-level preprocessing of material properties.
-% l_eq: equivalent element length (if applicable).
+% l_eq: characteristic element length.
+% Output tables: [history coordinate, property, segment slope].
+% Right-hand slopes at knots; zero final slope (constant extrapolation).
+% Elastic models require no preprocessing.
 Material_hat=Material;
 
 switch Material.Type
@@ -13,10 +16,11 @@ case 'Elastic Plastic Model 1D'
     assert(H(1,1)==0 && all(diff(H(:,1))>0),'Plastic strain knots must start at zero and increase strictly.');
     assert(all(H(:,2)>0),'Yield stresses must be positive.');
     h=diff(H(:,2))./diff(H(:,1));
+    % Require a positive return-mapping denominator E+h.
     assert(all(isfinite(h)) && all(h>-Material.E),'Yield stress slopes must be finite and greater than -E.');
     Material_hat.Yield_Stress=[H,[h;0]];
 case 'Elastic Plastic Model'
-    % Yield_Stress: [accumulated plastic strain, yield stress].
+    % Yield_Stress: [equivalent plastic strain, yield stress].
     H=Material.Yield_Stress;
     validateattributes(Material.E,{'numeric'},{'scalar','real','finite','positive'});
     validateattributes(H,{'numeric'},{'2d','real','finite','nonempty','ncols',2});
@@ -26,6 +30,7 @@ case 'Elastic Plastic Model'
     assert(H(1,1)==0 && all(diff(H(:,1))>0),'Plastic strain knots must start at zero and increase strictly.');
     assert(all(H(:,2)>0),'Yield stresses must be positive.');
     h=diff(H(:,2))./diff(H(:,1));
+    % Require a positive return-mapping denominator 3G+h.
     assert(all(isfinite(h)) && all(h>-3*G),'Yield stress slopes must be finite and greater than -3G.');
     Material_hat.Yield_Stress=[H,[h;0]];
 case 'Mohr Coulomb Model'
@@ -37,18 +42,17 @@ case 'Mohr Coulomb Model'
     validateattributes(Material.phi,{'numeric'},{'scalar','real','finite','>',0,'<',90});
     validateattributes(Material.psi,{'numeric'},{'scalar','real','finite','>=',0,'<=',Material.phi});
     H=double(H);
-    assert(H(1,1)==0 && all(diff(H(:,1))>0),'Cohesion knots must start at zero and increase strictly.');
+    assert(H(1,1)==0 && all(diff(H(:,1))>0),'Plastic multiplier knots must start at zero and increase strictly.');
     assert(all(H(:,2)>=0),'Cohesion must be nonnegative.');
     h=diff(H(:,2))./diff(H(:,1));
     assert(all(isfinite(h)),'Cohesion slopes must be finite.');
-    % Restrict softening to positive consistency denominators, including
-    % the hydrostatic apex. Zero dilation cannot satisfy the apex bound
-    % for negative slopes. This is a local return-mapping restriction.
+    % The apex consistency bound limits admissible softening slopes.
+    % At zero dilation, negative slopes are not admissible.
     K=Material.E/(3*(1-2*Material.v));
     h_min=-2*K*sind(Material.psi)*tand(Material.phi);
     assert(all(h>=0 | h>h_min),'Mohr-Coulomb softening slopes must exceed -2*K*sin(psi)*tan(phi).');
     Material_hat.Cohesion=[H,[h;0]];
-case 'Traction Seperation Model 1D'
+case 'Traction Separation Model 1D'
     % Traction: [absolute separation, traction magnitude].
     H=Material.Traction;
     validateattributes(H,{'numeric'},{'2d','real','finite','ncols',2});
@@ -59,52 +63,19 @@ case 'Traction Seperation Model 1D'
     h=diff(H(:,2))./diff(H(:,1));
     K=H(2:end,2)./H(2:end,1);
     assert(all(isfinite(h)) && all(isfinite(K)),'Traction slopes must be finite.');
+    % Require non-increasing secant stiffness along the envelope.
     assert(all(diff(K)<=0),'Secant stiffness must be non-increasing.');
     Material_hat.Traction=[H,[h;0]];
 case 'Damage Plasticity Model'
-    % Characteristic-length regularization and conversion of uniaxial concrete
-    % stress and damage curves to constitutive tables.
-    %
-    % Inputs:
-    %   Material : material structure with the following properties:
-    %       E       : initial Young's modulus.
-    %       v       : Poisson's ratio.
-    %       psi     : dilation angle (degrees).
-    %       ecc     : eccentricity of the hyperbolic plastic potential.
-    %       Kc      : ratio of the tensile to compressive meridian radii
-    %                 in the deviatoric plane at equal pressure.
-    %       rb0_rc0 : ratio of initial equibiaxial to uniaxial compressive
-    %                 yield strengths.
-    %   l_eq     : characteristic element length used for displacement-based
-    %              curves, in the same units as the displacement coordinates.
-    %
-    % Material curve formats (mode = Tension or Compression):
-    %   <mode>_Stress and <mode>_Damage:
-    %       Nx2 [strain, nominal stress] and [strain, damage], respectively.
-    %       Strain denotes cracking strain in tension and inelastic strain
-    %       in compression, x = strain_total - sigma/E, in magnitude form.
-    %   <mode>_Stress_Displacement and <mode>_Damage_Displacement:
-    %       Nx2 [displacement, nominal stress] and [displacement, damage].
-    %       The strain coordinate is x = displacement/l_eq. In compression,
-    %       this transformation applies to the entire curve, including hardening.
-    %   Tension and compression may have different curve formats. Stress values
-    %   are positive magnitudes in units consistent with E. Strain and damage
-    %   are dimensionless, with damage in [0,1).
-    %
-    % Conversion relations:
-    %   Effective strength: H = sigma/(1-d).
-    %   Plastic history:   k_D = x - sigma*d/(E*(1-d)).
-    %   Here sigma is nominal stress and d is the corresponding damage.
-    %
-    % Output:
-    %   Material : material structure containing four constitutive tables:
-    %       Tension_Stress, Compression_Stress:
-    %           Nx3 [plastic history, effective strength, segment slope].
-    %       Tension_Damage, Compression_Damage:
-    %           Nx3 [plastic history, damage, segment slope].
-    %   Slopes are constant within each segment, with the right-hand slope
-    %   at each knot and zero slope at the final knot (constant extrapolation).
-    %   Displacement-based fields are removed; other properties are retained.
+    % For each mode (Tension or Compression), supply exactly one format:
+    %   1. <mode>_Stress and <mode>_Damage (strain-based).
+    %   2. <mode>_Stress_Displacement and <mode>_Damage_Displacement.
+    % Tables contain [strain or displacement, nominal stress or damage].
+    % Tension and compression may use different formats.
+    % Divide all displacement coordinates by l_eq.
+    % x=total strain-sigma/E (magnitudes): cracking or inelastic strain.
+    % Effective strength: H=sigma/(1-d).
+    % Plastic history: k_D=x-sigma*d/(E*(1-d)).
 
     validateattributes(Material.E,{'numeric'},{'scalar','real','finite','positive'});
     validateattributes(Material.v,{'numeric'},{'scalar','real','finite','>',-1,'<',0.5});
@@ -112,8 +83,8 @@ case 'Damage Plasticity Model'
     validateattributes(Material.ecc,{'numeric'},{'scalar','real','finite','positive'});
     validateattributes(Material.Kc,{'numeric'},{'scalar','real','finite','>',0.5,'<=',1});
     validateattributes(Material.rb0_rc0,{'numeric'},{'scalar','real','finite','>=',1});
-    Material_hat=prepare(Material,'Compression',l_eq);
-    Material_hat=prepare(Material_hat,'Tension',l_eq);
+    Material_hat=Damage_Plasticity_Prepare(Material,'Compression',l_eq);
+    Material_hat=Damage_Plasticity_Prepare(Material_hat,'Tension',l_eq);
 case 'Elastic Plastic Ductile Damage Model'
     % Use the same effective-stress hardening table as the plastic model.
     M=Material;
@@ -121,8 +92,11 @@ case 'Elastic Plastic Ductile Damage Model'
     M=Material_Preprocess(M,l_eq);
     Material_hat.Yield_Stress=M.Yield_Stress;
     validateattributes(Material.Ep_eqv_0,{'numeric'},{'scalar','real','finite','nonnegative'});
-    % Damage: [plastic strain after initiation, damage].
-    % Damage_Displacement: [plastic displacement after initiation, damage].
+    % Ep_eqv_0: equivalent plastic strain at damage initiation.
+    % Supply exactly one of two damage table formats:
+    %   1. Damage: [equivalent plastic strain after initiation, damage].
+    %   2. Damage_Displacement: [plastic displacement after initiation, damage].
+    % Displacement coordinates are divided by l_eq.
     a=isfield(Material,'Damage');
     b=isfield(Material,'Damage_Displacement');
     assert(xor(a,b),'Supply exactly one damage table.');
@@ -146,7 +120,8 @@ case 'Elastic Plastic Ductile Damage Model'
 end
 end
 
-function M=prepare(M,prefix,l_eq)
+function M=Damage_Plasticity_Prepare(M,prefix,l_eq)
+% Select and regularize one concrete stress/damage curve pair.
 sn=[prefix '_Stress'];
 dn=[prefix '_Damage'];
 sw=[sn '_Displacement'];
@@ -167,18 +142,19 @@ if c
     D=double(D);
     S(:,1)=S(:,1)/l_eq;
     D(:,1)=D(:,1)/l_eq;
-    [S,D]=convert(S,D,M.E);
+    [S,D]=Damage_Plasticity_Convert(S,D,M.E);
     M=rmfield(M,{sw,dw});
 else
     S=M.(sn);
     D=M.(dn);
-    [S,D]=convert(S,D,M.E);
+    [S,D]=Damage_Plasticity_Convert(S,D,M.E);
 end
 M.(sn)=S;
 M.(dn)=D;
 end
 
-function [S,D]=convert(S,D,E)
+function [S,D]=Damage_Plasticity_Convert(S,D,E)
+% Convert concrete curves to effective strength and plastic history tables.
 validateattributes(S,{'numeric'},{'2d','real','finite','ncols',2});
 validateattributes(D,{'numeric'},{'2d','real','finite','ncols',2});
 S=double(S);

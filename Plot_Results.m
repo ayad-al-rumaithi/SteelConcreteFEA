@@ -22,6 +22,14 @@ function Plot_Results(Model,Show_Deformed,Mag_Factor,Result_type,Materials)
 %  18  - Concrete tensile damage variable d_t
 %  19  - Concrete compressive damage variable d_c
 %
+% Solid components: global Cartesian basis, Voigt order xx, yy, zz, xy, yz, zx
+% (engineering shear strains). Total Lagrangian bricks store Green-Lagrange
+% strain and second Piola-Kirchhoff stress in the reference global basis.
+% Truss components: local axial strain (1) and stress (7) only.
+% Other truss tensor components are not evaluated and are shown as zero.
+% Filter by material to avoid mixing solid components and local truss results.
+% Springs and other unsupported element types are not plotted.
+%
 % Optional Materials argument: vector of material indices to display.
 % Omit Materials or pass [] to display all materials.
 
@@ -52,131 +60,94 @@ Z=Z+Uz*Mag_Factor;
 end
 
 NElement=length(Model.Element);
-c=0;
+Supported_Element_Types={'wdg6','tetra4','brick8','brick8 TL','truss2'};
+Selected_Elements=false(NElement,1);
+
+for i=1:1:NElement
+    Selected_Elements(i)=ismember(Model.Element{i}.Type,Supported_Element_Types) ...
+        && (isempty(Materials) || ismember(Model.Element{i}.Material,Materials));
+end
+Selected_Elements=find(Selected_Elements);
+Result=zeros(length(Selected_Elements),1);
+
 j_Prisms=0;
 j_Tetrahedrons=0;
 j_Bricks=0;
 j_Lines=0;
 
-for i=1:1:NElement
-    
-if ~isempty(Materials) && ~ismember(Model.Element{i}.Material,Materials)
-    continue;
-end
+for c=1:1:length(Selected_Elements)
+    i=Selected_Elements(c);
+    Element_Type=Model.Element{i}.Type;
+    Material_Type=Model.Material{Model.Element{i}.Material}.Type;
+    e=zeros(6,1); s=zeros(6,1); k=0; k_D=0; d=0; k_Dt=0; k_Dc=0; d_t=0; d_c=0;
 
-c=c+1;
-Result(c,1)=0;
-e=zeros(6,1); s=zeros(6,1); k=0; k_D=0; d=0; k_Dt=0; k_Dc=0; d_t=0; d_c=0;
+    No_Int_Points=Model.Element{i}.No_Int_Points;
+    for j=1:1:No_Int_Points
+        IP=Model.Element{i}.Integration_Points{j};
 
-No_Int_Points=Model.Element{i}.No_Int_Points;
-for j=1:1:No_Int_Points
- 
-e=e+Model.Element{i}.Integration_Points{j}.e/No_Int_Points;    
-s=s+Model.Element{i}.Integration_Points{j}.s/No_Int_Points;    
+        if strcmp(Element_Type,'truss2')
+            e(1)=e(1)+IP.e/No_Int_Points;
+            s(1)=s(1)+IP.s/No_Int_Points;
+        else
+            e=e+IP.e/No_Int_Points;
+            s=s+IP.s/No_Int_Points;
+        end
 
-if strcmp(Model.Material{Model.Element{i}.Material}.Type,'Elastic Plastic Model') || strcmp(Model.Material{Model.Element{i}.Material}.Type,'Elastic Plastic Model 1D') || strcmp(Model.Material{Model.Element{i}.Material}.Type,'Mohr Coulomb Model')   
-k=k+Model.Element{i}.Integration_Points{j}.k/No_Int_Points;                
-end
+        switch Material_Type
+        case {'Elastic Plastic Model','Elastic Plastic Model 1D','Mohr Coulomb Model'}
+            k=k+IP.k/No_Int_Points;
+        case 'Damage Plasticity Model'
+            k=k+IP.k/No_Int_Points;
+            k_Dt=k_Dt+IP.k_Dt/No_Int_Points;
+            k_Dc=k_Dc+IP.k_Dc/No_Int_Points;
+            d_t=d_t+IP.d_t/No_Int_Points;
+            d_c=d_c+IP.d_c/No_Int_Points;
+        case 'Elastic Plastic Ductile Damage Model'
+            k=k+IP.k/No_Int_Points;
+            k_D=k_D+IP.k_D/No_Int_Points;
+            d=d+IP.d/No_Int_Points;
+        end
+    end
 
-if strcmp(Model.Material{Model.Element{i}.Material}.Type,'Damage Plasticity Model')
-k=k+Model.Element{i}.Integration_Points{j}.k/No_Int_Points;
-k_Dt=k_Dt+Model.Element{i}.Integration_Points{j}.k_Dt/No_Int_Points;
-k_Dc=k_Dc+Model.Element{i}.Integration_Points{j}.k_Dc/No_Int_Points;
-d_t=d_t+Model.Element{i}.Integration_Points{j}.d_t/No_Int_Points;
-d_c=d_c+Model.Element{i}.Integration_Points{j}.d_c/No_Int_Points;
-end
+    switch Result_type
+    case {1,2,3,4,5,6}
+        Result(c,1)=e(Result_type);
+    case {7,8,9,10,11,12}
+        Result(c,1)=s(Result_type-6);
+    case 13
+        Result(c,1)=k;
+    case 14
+        Result(c,1)=k_D;
+    case 15
+        Result(c,1)=d;
+    case 16
+        Result(c,1)=k_Dt;
+    case 17
+        Result(c,1)=k_Dc;
+    case 18
+        Result(c,1)=d_t;
+    case 19
+        Result(c,1)=d_c;
+    end
 
-if strcmp(Model.Material{Model.Element{i}.Material}.Type,'Elastic Plastic Ductile Damage Model')    
-k=k+Model.Element{i}.Integration_Points{j}.k/No_Int_Points;   
-k_D=k_D+Model.Element{i}.Integration_Points{j}.k_D/No_Int_Points;   
-d=d+Model.Element{i}.Integration_Points{j}.d/No_Int_Points;   
-end
-
-end
-
-if Result_type==1    
-Result(c,1)=e(1);
-end
-if Result_type==2    
-Result(c,1)=e(2);
-end
-if Result_type==3    
-Result(c,1)=e(3);
-end
-if Result_type==4    
-Result(c,1)=e(4);
-end
-if Result_type==5    
-Result(c,1)=e(5);
-end
-if Result_type==6    
-Result(c,1)=e(6);
-end
-if Result_type==7    
-Result(c,1)=s(1);
-end
-if Result_type==8   
-Result(c,1)=s(2);
-end
-if Result_type==9    
-Result(c,1)=s(3);
-end
-if Result_type==10    
-Result(c,1)=s(4);
-end
-if Result_type==11    
-Result(c,1)=s(5);
-end
-if Result_type==12    
-Result(c,1)=s(6);
-end
-if Result_type==13
-Result(c,1)=k;
-end
-if Result_type==14
-Result(c,1)=k_D;
-end
-if Result_type==15
-Result(c,1)=d;
-end
-if Result_type==16
-Result(c,1)=k_Dt;
-end
-if Result_type==17
-Result(c,1)=k_Dc;
-end
-if Result_type==18
-Result(c,1)=d_t;
-end
-if Result_type==19
-Result(c,1)=d_c;
-end
-
-if strcmp(Model.Element{i,1}.Type,'wdg6')
-j_Prisms=j_Prisms+1;    
-Prisms(j_Prisms,:)=Model.Element{i}.Nodes;
-I_prisms(j_Prisms)=c;
-end
-
-if strcmp(Model.Element{i,1}.Type,'tetra4')
-j_Tetrahedrons=j_Tetrahedrons+1;   
-Tetrahedrons(j_Tetrahedrons,:)=Model.Element{i}.Nodes;
-I_Tetrahedrons(j_Tetrahedrons)=c;
-end
-
-if strcmp(Model.Element{i,1}.Type,'brick8')...
-|| strcmp(Model.Element{i,1}.Type,'brick8 TL')        
-j_Bricks=j_Bricks+1;
-Bricks(j_Bricks,:)=Model.Element{i}.Nodes;
-I_Bricks(j_Bricks)=c;
-end   
-
-if strcmp(Model.Element{i,1}.Type,'truss2')
-j_Lines=j_Lines+1;
-Lines(j_Lines,:)=Model.Element{i}.Nodes;
-I_Lines(j_Lines)=c;
-end 
-
+    switch Element_Type
+    case 'wdg6'
+        j_Prisms=j_Prisms+1;
+        Prisms(j_Prisms,:)=Model.Element{i}.Nodes;
+        I_prisms(j_Prisms)=c;
+    case 'tetra4'
+        j_Tetrahedrons=j_Tetrahedrons+1;
+        Tetrahedrons(j_Tetrahedrons,:)=Model.Element{i}.Nodes;
+        I_Tetrahedrons(j_Tetrahedrons)=c;
+    case {'brick8','brick8 TL'}
+        j_Bricks=j_Bricks+1;
+        Bricks(j_Bricks,:)=Model.Element{i}.Nodes;
+        I_Bricks(j_Bricks)=c;
+    case 'truss2'
+        j_Lines=j_Lines+1;
+        Lines(j_Lines,:)=Model.Element{i}.Nodes;
+        I_Lines(j_Lines)=c;
+    end
 end
 %--------------------------------------------------------------------------
 if j_Prisms>0
