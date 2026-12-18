@@ -208,10 +208,9 @@ Model.Element{Nbricks+Nsteel+3*i,1}.Direction=[0 0 1];
 end
 
 Model.Material=Material;
-Model.NDOF=3*size(Model.Node,1);
 Model.Constraint=Constraint;
 
-Model.Analysis_Status.Analyzed=0;
+Model=Model_Initialize(Model);
 
 %External Load
 %----------------------

@@ -1,4 +1,5 @@
 function Model=Analysis_AC(Model,Force_hat,Arc_Length,Analysis_Options)
+% Model must be initialized by Model_Initialize before its first analysis.
 
 
 disp('Analysis');
@@ -6,12 +7,9 @@ disp('-----------------------');
 %----------
 
 
+Modeli=Model;                                             %Initial Model
 if Model.Analysis_Status.Analyzed==0
-Model=Model_Set_Initial_Conditions(Model);                %Initial Conditions
-Modeli=Model;                                             %Intitial Model       
-Model=Model_Update_Elements(Model,Modeli);disp('-Update Model Elements');       
-else
-Modeli=Model;                                             %Intitial Model       
+    Model=Model_Update_Elements(Model,Modeli);disp('-Update Model Elements');
 end
 
 [Support]=Get_Support(Model);                             %Get Constraint Vector
@@ -22,7 +20,7 @@ NDOF=Model.NDOF;
 Free=[1:1:NDOF]'; Free(Support)=[];                       %Get Free DOF
 DU=zeros(NDOF,1);                                         %Initial Displacement Increment
 
-if isfield(Model,'Force'); F_ex_i=Get_F_ex(Model.Force,NDOF); else; F_ex_i=zeros(NDOF,1); end %Get initial external force Vector
+F_ex_i=Get_F_ex(Model.Force,NDOF);                        %Get initial external force Vector
 F_ex_hat=Get_F_ex(Force_hat,NDOF);                        %Get Unit force Vector            
 
 U=Get_U(Model);                                           %Get initial displacement from model 

@@ -179,10 +179,9 @@ Model.Element{i,1}.Material=1;
 end
 
 Model.Material=Material;
-Model.NDOF=3*size(Model.Node,1);
 Model.Constraint=Constraint;
 
-Model.Analysis_Status.Analyzed=0;
+Model=Model_Initialize(Model);
 
 %External Load
 %----------------------

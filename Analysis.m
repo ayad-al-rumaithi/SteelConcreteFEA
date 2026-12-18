@@ -1,4 +1,5 @@
 function Model=Analysis(Model,Force,U_s,Analysis_Options)
+% Model must be initialized by Model_Initialize before its first analysis.
 
 
 disp('Analysis');
@@ -6,12 +7,9 @@ disp('-----------------------');
 %----------
 
 
+Modeli=Model;                                             %Initial Model
 if Model.Analysis_Status.Analyzed==0
-Model=Model_Set_Initial_Conditions(Model);                %Initial Conditions
-Modeli=Model;                                             %Intitial Model       
-Model=Model_Update_Elements(Model,Modeli);disp('-Update Model Elements');       
-else
-Modeli=Model;                                             %Intitial Model       
+    Model=Model_Update_Elements(Model,Modeli);disp('-Update Model Elements');
 end
 
 [Support]=Get_Support(Model);                             %Get Constraint Vector

@@ -171,10 +171,9 @@ Model.Element{Nbricks+i,1}.A=78.5; %section area
 end
 
 Model.Material=Material;
-Model.NDOF=3*size(Model.Node,1);
 Model.Constraint=Constraint;
 
-Model.Analysis_Status.Analyzed=0;
+Model=Model_Initialize(Model);
 
 %External Load
 %----------------------
