@@ -42,7 +42,6 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;              %Line Seach Max N
 
 Max_Step_Divisions=3;                                          %Max Number of step divisions
 
-Show_Deformed=1;                                               %Show deformed shape
 Mag_Factor=1;                                                  %Magnification factor
 
 %Top vertical Constraints
@@ -132,14 +131,14 @@ Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 
 %Plot Results
 %--------------
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,9);
-title('Stress in z-direction');
+Plot_Results(Job{end}.Model,Mag_Factor,9,1);
+title('Normal Stress \sigma_{zz} (MPa)');
 
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,13);
+Plot_Results(Job{end}.Model,Mag_Factor,13,1);
 title('Plastic Internal Variable');
 
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,15);
-title('Damage');
+Plot_Results(Job{end}.Model,Mag_Factor,15,1);
+title('Ductile Damage');
 
 %Deflection Nodes
 [DOFxg1, DOFyg1, DOFzg1, Nodeg1]=find_DOF_from_Nodes(Nodes3D,0,0,L/2-100);
@@ -164,12 +163,12 @@ figure;
 
 plot([0 Displacement],[0 Load],'-',Displacement(Convergance==0),Load(Convergance==0),'*r',...
                                    Displacement(Convergance==1),Load(Convergance==1),'*b');
-xlabel('Displacement (mm)');
+xlabel('Axial Displacement (mm)');
 ylabel('Load (N)');
 
 figure;
 
 plot([0 Deflection],[0 Load],'-',Deflection(Convergance==0),Load(Convergance==0),'*r',...
                                  Deflection(Convergance==1),Load(Convergance==1),'*b');
-xlabel('Gauge Reading (mm)');
+xlabel('Gauge Extension (mm)');
 ylabel('Load (N)');

@@ -1,63 +1,45 @@
-function Plot_Results(Model,Show_Deformed,Mag_Factor,Result_type,Materials)
+function Plot_Results(Model,Mag_Factor,Result_type,Materials)
 
+% Mag_Factor: 0 = undeformed, 1 = actual deformation, >1 = magnified.
+% Materials: vector of material indices to be plotted.
+% Supported elements: wdg6, tetra4, brick8, brick8 TL and truss2.
+% Springs are excluded from rendering and color-scale calculations.
+%
 % Result_type:
-%   0  - Geometry only
-%   1  - Strain component e(1)
-%   2  - Strain component e(2)
-%   3  - Strain component e(3)
-%   4  - Strain component e(4)
-%   5  - Strain component e(5)
-%   6  - Strain component e(6)
-%   7  - Stress component s(1)
-%   8  - Stress component s(2)
-%   9  - Stress component s(3)
-%  10  - Stress component s(4)
-%  11  - Stress component s(5)
-%  12  - Stress component s(6)
-%  13  - Plastic internal variable k
-%  14  - Ductile damage history k_D
-%  15  - Ductile damage variable d
-%  16  - Concrete tensile damage history k_Dt
-%  17  - Concrete compressive damage history k_Dc
-%  18  - Concrete tensile damage variable d_t
-%  19  - Concrete compressive damage variable d_c
+%   0     - Geometry only
+%   1-6   - Strain components e(1:6)
+%   7-12  - Stress components s(1:6)
+%  13     - Plastic internal variable k
+%  14     - Ductile damage history k_D
+%  15     - Ductile damage variable d
+%  16     - Concrete tensile damage history k_Dt
+%  17     - Concrete compressive damage history k_Dc
+%  18     - Concrete tensile damage variable d_t
+%  19     - Concrete compressive damage variable d_c
 %
-% Solid components: global Cartesian basis, Voigt order xx, yy, zz, xy, yz, zx
-% (engineering shear strains). Total Lagrangian bricks store Green-Lagrange
-% strain and second Piola-Kirchhoff stress in the reference global basis.
-% Truss components: local axial strain (1) and stress (7) only.
-% Other truss tensor components are not evaluated and are shown as zero.
-% Filter by material to avoid mixing solid components and local truss results.
-% Springs and other unsupported element types are not plotted.
-%
-% Optional Materials argument: vector of material indices to display.
-% Omit Materials or pass [] to display all materials.
-
-if nargin<5
-    Materials=[];
-end
+% Solid components: global xx, yy, zz, xy, yz, zx (engineering shear strains).
+% Total Lagrangian bricks use Green-Lagrange strain
+% and second Piola-Kirchhoff stress in the reference global basis.
+% Truss components: local axial strain (1) and stress (7); other components
+% are zero. Select materials to avoid mixing local and global components.
 
 NNode=length(Model.Node);
 
 for i=1:1:NNode
+    X(i,1)=Model.Node{i}.x;
+    Y(i,1)=Model.Node{i}.y;
+    Z(i,1)=Model.Node{i}.z;
 
-X(i,1)=Model.Node{i}.x;
-Y(i,1)=Model.Node{i}.y;
-Z(i,1)=Model.Node{i}.z;
-
-Ux(i,1)=Model.Node{i}.Ux;
-Uy(i,1)=Model.Node{i}.Uy;
-Uz(i,1)=Model.Node{i}.Uz;
-    
+    Ux(i,1)=Model.Node{i}.Ux;
+    Uy(i,1)=Model.Node{i}.Uy;
+    Uz(i,1)=Model.Node{i}.Uz;
 end
 
 figure;
 
-if Show_Deformed==1
 X=X+Ux*Mag_Factor;
 Y=Y+Uy*Mag_Factor;
 Z=Z+Uz*Mag_Factor;
-end
 
 NElement=length(Model.Element);
 Supported_Element_Types={'wdg6','tetra4','brick8','brick8 TL','truss2'};
@@ -65,7 +47,7 @@ Selected_Elements=false(NElement,1);
 
 for i=1:1:NElement
     Selected_Elements(i)=ismember(Model.Element{i}.Type,Supported_Element_Types) ...
-        && (isempty(Materials) || ismember(Model.Element{i}.Material,Materials));
+        && ismember(Model.Element{i}.Material,Materials);
 end
 Selected_Elements=find(Selected_Elements);
 Result=zeros(length(Selected_Elements),1);
@@ -151,81 +133,81 @@ for c=1:1:length(Selected_Elements)
 end
 %--------------------------------------------------------------------------
 if j_Prisms>0
-Triangles=[];
-Rectangles=[];
-Triangles=[Triangles ; [Prisms(:,1) Prisms(:,2) Prisms(:,3)]];
-Triangles=[Triangles ; [Prisms(:,4) Prisms(:,5) Prisms(:,6)]];
-Rectangles=[Rectangles ; [Prisms(:,1) Prisms(:,2) Prisms(:,5)  Prisms(:,4)]];
-Rectangles=[Rectangles ; [Prisms(:,2) Prisms(:,3) Prisms(:,6)  Prisms(:,5)]];
-Rectangles=[Rectangles ; [Prisms(:,1) Prisms(:,3) Prisms(:,6)  Prisms(:,4)]];
-if Result_type==0
-patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);   
-patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
-else
-ResultT=[Result(I_prisms) ; Result(I_prisms)];    
-ResultR=[Result(I_prisms) ; Result(I_prisms) ; Result(I_prisms)];
-patch('Faces',Triangles,'Vertices',[X Y Z],'FaceVertexCData',ResultT,'FaceColor','flat','EdgeAlpha',0.05);   
-patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceVertexCData',ResultR,'FaceColor','flat','EdgeAlpha',0.05);
-colorbar
-end    
-end    
+    Triangles=[];
+    Rectangles=[];
+    Triangles=[Triangles ; [Prisms(:,1) Prisms(:,2) Prisms(:,3)]];
+    Triangles=[Triangles ; [Prisms(:,4) Prisms(:,5) Prisms(:,6)]];
+    Rectangles=[Rectangles ; [Prisms(:,1) Prisms(:,2) Prisms(:,5)  Prisms(:,4)]];
+    Rectangles=[Rectangles ; [Prisms(:,2) Prisms(:,3) Prisms(:,6)  Prisms(:,5)]];
+    Rectangles=[Rectangles ; [Prisms(:,1) Prisms(:,3) Prisms(:,6)  Prisms(:,4)]];
+    if Result_type==0
+        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
+        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
+    else
+        ResultT=[Result(I_prisms) ; Result(I_prisms)];
+        ResultR=[Result(I_prisms) ; Result(I_prisms) ; Result(I_prisms)];
+        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceVertexCData',ResultT,'FaceColor','flat','EdgeAlpha',0.05);
+        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceVertexCData',ResultR,'FaceColor','flat','EdgeAlpha',0.05);
+        colorbar
+    end
+end
 %--------------------------------------------------------------------------
 if j_Tetrahedrons>0
-Triangles=[];
-Triangles=[Triangles ; [Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,3)]]; 
-Triangles=[Triangles ; [Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,4)]]; 
-Triangles=[Triangles ; [Tetrahedrons(:,2) Tetrahedrons(:,3) Tetrahedrons(:,4)]]; 
-Triangles=[Triangles ; [Tetrahedrons(:,3) Tetrahedrons(:,1) Tetrahedrons(:,4)]]; 
-if Result_type==0
-patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);    
-else
-ResultT=[Result(I_Tetrahedrons) ; Result(I_Tetrahedrons) ; Result(I_Tetrahedrons) ; Result(I_Tetrahedrons)];   
-patch('Faces',Triangles,'Vertices',[X Y Z],'FaceVertexCData',ResultT,'FaceColor','flat','EdgeAlpha',0.05);    
-colorbar
-end    
+    Triangles=[];
+    Triangles=[Triangles ; [Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,3)]];
+    Triangles=[Triangles ; [Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,4)]];
+    Triangles=[Triangles ; [Tetrahedrons(:,2) Tetrahedrons(:,3) Tetrahedrons(:,4)]];
+    Triangles=[Triangles ; [Tetrahedrons(:,3) Tetrahedrons(:,1) Tetrahedrons(:,4)]];
+    if Result_type==0
+        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
+    else
+        ResultT=[Result(I_Tetrahedrons) ; Result(I_Tetrahedrons) ; Result(I_Tetrahedrons) ; Result(I_Tetrahedrons)];
+        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceVertexCData',ResultT,'FaceColor','flat','EdgeAlpha',0.05);
+        colorbar
+    end
 end
 %--------------------------------------------------------------------------
 if j_Bricks>0
-Rectangles=[];
-Rectangles=[Rectangles ; [Bricks(:,1) Bricks(:,2) Bricks(:,3)  Bricks(:,4)]];
-Rectangles=[Rectangles ; [Bricks(:,5) Bricks(:,6) Bricks(:,7)  Bricks(:,8)]];
-Rectangles=[Rectangles ; [Bricks(:,1) Bricks(:,2) Bricks(:,6)  Bricks(:,5)]];
-Rectangles=[Rectangles ; [Bricks(:,2) Bricks(:,3) Bricks(:,7)  Bricks(:,6)]];
-Rectangles=[Rectangles ; [Bricks(:,3) Bricks(:,4) Bricks(:,8)  Bricks(:,7)]];
-Rectangles=[Rectangles ; [Bricks(:,4) Bricks(:,1) Bricks(:,5)  Bricks(:,8)]];
-if Result_type==0
-patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);   
-else
-ResultR=[Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks)];
-patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceVertexCData',ResultR,'FaceColor','flat','EdgeAlpha',0.05);    
-colorbar
-end    
-end   
+    Rectangles=[];
+    Rectangles=[Rectangles ; [Bricks(:,1) Bricks(:,2) Bricks(:,3)  Bricks(:,4)]];
+    Rectangles=[Rectangles ; [Bricks(:,5) Bricks(:,6) Bricks(:,7)  Bricks(:,8)]];
+    Rectangles=[Rectangles ; [Bricks(:,1) Bricks(:,2) Bricks(:,6)  Bricks(:,5)]];
+    Rectangles=[Rectangles ; [Bricks(:,2) Bricks(:,3) Bricks(:,7)  Bricks(:,6)]];
+    Rectangles=[Rectangles ; [Bricks(:,3) Bricks(:,4) Bricks(:,8)  Bricks(:,7)]];
+    Rectangles=[Rectangles ; [Bricks(:,4) Bricks(:,1) Bricks(:,5)  Bricks(:,8)]];
+    if Result_type==0
+        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
+    else
+        ResultR=[Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks)];
+        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceVertexCData',ResultR,'FaceColor','flat','EdgeAlpha',0.05);
+        colorbar
+    end
+end
 %--------------------------------------------------------------------------
 if j_Lines>0
-if Result_type==0
-for j = 1:j_Lines
-line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color','red','LineWidth',1);  
-end
-else
-ResultL= Result(I_Lines);
-cmap = colormap;
-if max(Result)==min(Result)
-    Color_Index=round((size(cmap,1)+1)/2)*ones(size(ResultL));
-else
-    Color_Index=round(1+(size(cmap,1)-1)* ...
-        (ResultL-min(Result))/(max(Result)-min(Result)));
-end
-for j = 1:j_Lines
-line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color',cmap(Color_Index(j),:),'LineWidth',1);   
-end  
-colorbar  
-if max(Result)==min(Result)
-    caxis([Result(1)-1,Result(1)+1]);
-else
-    caxis([min(Result),max(Result)]);
-end
-end
+    if Result_type==0
+        for j = 1:j_Lines
+            line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color','red','LineWidth',1);
+        end
+    else
+        ResultL= Result(I_Lines);
+        cmap = colormap;
+        if max(Result)==min(Result)
+            Color_Index=round((size(cmap,1)+1)/2)*ones(size(ResultL));
+        else
+            Color_Index=round(1+(size(cmap,1)-1)* ...
+                (ResultL-min(Result))/(max(Result)-min(Result)));
+        end
+        for j = 1:j_Lines
+            line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color',cmap(Color_Index(j),:),'LineWidth',1);
+        end
+        colorbar
+        if max(Result)==min(Result)
+            caxis([Result(1)-1,Result(1)+1]);
+        else
+            caxis([min(Result),max(Result)]);
+        end
+    end
 end
 %--------------------------------------------------------------------------
 daspect([1 1 1]);

@@ -106,7 +106,6 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;              %Line Seach Max N
 
 Max_Step_Divisions=3;                                          %Max Number of step divisions
 
-Show_Deformed=1;                                               %Show deformed shape
 Mag_Factor=100;                                                %Magnification factor
 
 %Right hinge Constraints
@@ -195,13 +194,13 @@ Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 %Plot Results
 %--------------
 
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,8);
-title('Stress in y-direction');
+Plot_Results(Job{end}.Model,Mag_Factor,8,1);
+title('Normal Stress \sigma_{yy} (MPa)');
 
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,18);
+Plot_Results(Job{end}.Model,Mag_Factor,18,1);
 title('Tensile Damage');
 
-Plot_Results(Job{end}.Model,Show_Deformed,Mag_Factor,19);
+Plot_Results(Job{end}.Model,Mag_Factor,19,1);
 title('Compressive Damage');
 
 for i=1:1:length(Job)
@@ -223,5 +222,5 @@ figure;
 
 plot([0 -Displacement],[0 -Load],'-',-Displacement(Convergance==0),-Load(Convergance==0),'*r',...
                                      -Displacement(Convergance==1),-Load(Convergance==1),'*b');
-xlabel('Displacement(mm)');
+xlabel('Deflection (mm)');
 ylabel('Load (N)');
