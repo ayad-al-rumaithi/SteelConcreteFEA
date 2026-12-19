@@ -5,7 +5,7 @@ function Model=Model_Initialize(Model)
 
 disp('-Initialize Model');
 
-Model.NDOF=3*numel(Model.Node);
+Model.NDOF=3*length(Model.Node);
 Model.Analysis_Status.Analyzed=0;
 Model.Force=[];
 
@@ -37,7 +37,9 @@ for i=1:1:length(Model.Element)
         error('Unsupported material type: %s',Model.Material{m}.Type);
     end
 
-    for j=1:1:Model.Element{i}.No_Int_Points
+    N_Int=Model.Element{i}.No_Int_Points;
+    Model.Element{i}.Integration_Points=cell(1,N_Int);
+    for j=1:1:N_Int
         Model.Element{i}.Integration_Points{j}=Material_State;
     end
 end

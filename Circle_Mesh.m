@@ -2,6 +2,7 @@ function [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt)
 
 %Nodes
 %------------
+Nodes=zeros(Nr*Nt+1,2);
 c=0;
 for j=1:1:Nr %Number of Circles
 for i=1:1:Nt %Number of Angles
@@ -16,7 +17,7 @@ Nodes(c+1,2)=0;
 %Triangles
 %------------
 
-Triangles=[];
+Triangles=zeros(Nt,3);
 
 for i=1:1:Nt-1
 Triangles(i,1)=i; 
@@ -31,6 +32,9 @@ Triangles(i+1,3)=c+1;
 %------------
 
 Quads=[];
+if Nr>1
+    Quads=zeros((Nr-1)*Nt,4);
+end
 
 for j=1:1:Nr-1
 for i=1:1:Nt-1

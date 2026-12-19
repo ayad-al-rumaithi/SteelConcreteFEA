@@ -6,8 +6,9 @@ UU=reshape(U',size(U,1)*size(U,2),1);
 NUU=length(UU);
 N_Int=Element.No_Int_Points;
 J_det=zeros(N_Int,1);
-B=cell(N_Int,1);
-G=cell(N_Int,1);
+B=cell(1,N_Int);
+B_e=cell(1,N_Int);
+G=cell(1,N_Int);
 K=zeros(NUU,NUU);
 f=zeros(NUU,1);
 %--------------------------------------------------------------------------

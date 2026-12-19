@@ -9,8 +9,9 @@ f=Model.Element{i}.f;
 
 if isnan(f); error('Internal Force Value is NaN'); end
 
-NN=[];
-for j=1:1:length(Model.Element{i}.Nodes)
+NNodeElement=length(Model.Element{i}.Nodes);
+NN=zeros(3*NNodeElement,1);
+for j=1:1:NNodeElement
 Node_num=Model.Element{i}.Nodes(j);
 NN(3*j-2)=Model.Node{Node_num}.DOFx;  NN(3*j-1)=Model.Node{Node_num}.DOFy;  NN(3*j)=Model.Node{Node_num}.DOFz;    
 end  

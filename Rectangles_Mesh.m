@@ -2,6 +2,9 @@ function [Nodes, Rectangles]=Rectangles_Mesh(xx,yy)
 Nx=length(xx);
 Ny=length(yy);
 
+Nodes=zeros(Nx*Ny,2);
+Rectangles=zeros(max(Nx-1,0)*max(Ny-1,0),4);
+
 for j=1:1:Ny
 for i=1:1:Nx
 c=Nx*(j-1)+i;    

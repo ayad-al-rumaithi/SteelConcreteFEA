@@ -50,13 +50,38 @@ Z=Z+Uz*Mag_Factor;
 NElement=length(Model.Element);
 Supported_Element_Types={'wdg6','tetra4','brick8','brick8 TL','truss2'};
 Selected_Elements=false(NElement,1);
+NPrisms=0;
+NTetrahedrons=0;
+NBricks=0;
+NLines=0;
 
 for i=1:1:NElement
     Selected_Elements(i)=ismember(Model.Element{i}.Type,Supported_Element_Types) ...
         && ismember(Model.Element{i}.Material,Materials);
+    if Selected_Elements(i)
+        switch Model.Element{i}.Type
+        case 'wdg6'
+            NPrisms=NPrisms+1;
+        case 'tetra4'
+            NTetrahedrons=NTetrahedrons+1;
+        case {'brick8','brick8 TL'}
+            NBricks=NBricks+1;
+        case 'truss2'
+            NLines=NLines+1;
+        end
+    end
 end
 Selected_Elements=find(Selected_Elements);
 Result=zeros(length(Selected_Elements),1);
+
+Prisms=zeros(NPrisms,6);
+Tetrahedrons=zeros(NTetrahedrons,4);
+Bricks=zeros(NBricks,8);
+Lines=zeros(NLines,2);
+I_prisms=zeros(NPrisms,1);
+I_Tetrahedrons=zeros(NTetrahedrons,1);
+I_Bricks=zeros(NBricks,1);
+I_Lines=zeros(NLines,1);
 
 j_Prisms=0;
 j_Tetrahedrons=0;
@@ -139,13 +164,11 @@ for c=1:1:length(Selected_Elements)
 end
 %--------------------------------------------------------------------------
 if j_Prisms>0
-    Triangles=[];
-    Rectangles=[];
-    Triangles=[Triangles ; [Prisms(:,1) Prisms(:,2) Prisms(:,3)]];
-    Triangles=[Triangles ; [Prisms(:,4) Prisms(:,5) Prisms(:,6)]];
-    Rectangles=[Rectangles ; [Prisms(:,1) Prisms(:,2) Prisms(:,5)  Prisms(:,4)]];
-    Rectangles=[Rectangles ; [Prisms(:,2) Prisms(:,3) Prisms(:,6)  Prisms(:,5)]];
-    Rectangles=[Rectangles ; [Prisms(:,1) Prisms(:,3) Prisms(:,6)  Prisms(:,4)]];
+    Triangles=[Prisms(:,1) Prisms(:,2) Prisms(:,3); ...
+               Prisms(:,4) Prisms(:,5) Prisms(:,6)];
+    Rectangles=[Prisms(:,1) Prisms(:,2) Prisms(:,5) Prisms(:,4); ...
+                Prisms(:,2) Prisms(:,3) Prisms(:,6) Prisms(:,5); ...
+                Prisms(:,1) Prisms(:,3) Prisms(:,6) Prisms(:,4)];
     if Result_type==0
         patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
         patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
@@ -159,11 +182,10 @@ if j_Prisms>0
 end
 %--------------------------------------------------------------------------
 if j_Tetrahedrons>0
-    Triangles=[];
-    Triangles=[Triangles ; [Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,3)]];
-    Triangles=[Triangles ; [Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,4)]];
-    Triangles=[Triangles ; [Tetrahedrons(:,2) Tetrahedrons(:,3) Tetrahedrons(:,4)]];
-    Triangles=[Triangles ; [Tetrahedrons(:,3) Tetrahedrons(:,1) Tetrahedrons(:,4)]];
+    Triangles=[Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,3); ...
+               Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,4); ...
+               Tetrahedrons(:,2) Tetrahedrons(:,3) Tetrahedrons(:,4); ...
+               Tetrahedrons(:,3) Tetrahedrons(:,1) Tetrahedrons(:,4)];
     if Result_type==0
         patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
     else
@@ -174,13 +196,12 @@ if j_Tetrahedrons>0
 end
 %--------------------------------------------------------------------------
 if j_Bricks>0
-    Rectangles=[];
-    Rectangles=[Rectangles ; [Bricks(:,1) Bricks(:,2) Bricks(:,3)  Bricks(:,4)]];
-    Rectangles=[Rectangles ; [Bricks(:,5) Bricks(:,6) Bricks(:,7)  Bricks(:,8)]];
-    Rectangles=[Rectangles ; [Bricks(:,1) Bricks(:,2) Bricks(:,6)  Bricks(:,5)]];
-    Rectangles=[Rectangles ; [Bricks(:,2) Bricks(:,3) Bricks(:,7)  Bricks(:,6)]];
-    Rectangles=[Rectangles ; [Bricks(:,3) Bricks(:,4) Bricks(:,8)  Bricks(:,7)]];
-    Rectangles=[Rectangles ; [Bricks(:,4) Bricks(:,1) Bricks(:,5)  Bricks(:,8)]];
+    Rectangles=[Bricks(:,1) Bricks(:,2) Bricks(:,3) Bricks(:,4); ...
+                Bricks(:,5) Bricks(:,6) Bricks(:,7) Bricks(:,8); ...
+                Bricks(:,1) Bricks(:,2) Bricks(:,6) Bricks(:,5); ...
+                Bricks(:,2) Bricks(:,3) Bricks(:,7) Bricks(:,6); ...
+                Bricks(:,3) Bricks(:,4) Bricks(:,8) Bricks(:,7); ...
+                Bricks(:,4) Bricks(:,1) Bricks(:,5) Bricks(:,8)];
     if Result_type==0
         patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
     else

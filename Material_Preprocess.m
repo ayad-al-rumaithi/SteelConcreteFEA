@@ -172,7 +172,7 @@ d=interp1(D(:,1),D(:,2),x);
 % Evaluate the plastic history derivative at segment endpoints.
 ms=diff(s)./diff(x);
 md=diff(d)./diff(x);
-for j=1:numel(ms)
+for j=1:length(ms)
     for i=j:j+1
         dp=1-(ms(j)*d(i)/(1-d(i))+s(i)*md(j)/(1-d(i))^2)/E;
         assert(isfinite(dp) && dp>0,'Nonmonotonic or singular plastic strain conversion.');

@@ -3,9 +3,11 @@ function Model=Model_Update_Elements(Model,Modeli)
 
 for i=1:1:length(Model.Element)
     
-V=[]; U=[];
+NNodeElement=length(Model.Element{i}.Nodes);
+V=zeros(NNodeElement,3);
+U=zeros(NNodeElement,3);
 
-for j=1:1:length(Model.Element{i}.Nodes)
+for j=1:1:NNodeElement
     
 Node_num=Model.Element{i}.Nodes(j);
 

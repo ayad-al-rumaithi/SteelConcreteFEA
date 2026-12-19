@@ -49,13 +49,18 @@ else
         N(pairs(i,1),i)=a; N(pairs(i,2),i)=-b;
         M(pairs(i,1),i)=p; M(pairs(i,2),i)=-r;
     end
-    sets={1,[1 2],[1 3]};
+    sets=cell(1,44); % Three ordered-sector sets and 41 plane combinations.
+    sets{1}=1;
+    sets{2}=[1;2];
+    sets{3}=[1;3];
+    nSet=3;
     % At the apex all six planes are active. A nonnegative flow
     % representation needs at most three independent generators.
     for n=1:3
         Asets=nchoosek(1:6,n);
         for i=1:size(Asets,1)
-            sets{end+1}=Asets(i,:); %#ok<AGROW>
+            nSet=nSet+1;
+            sets{nSet}=Asets(i,:).';
         end
     end
     found=false;
@@ -64,10 +69,10 @@ else
     for j=j0:size(H,1)
         h=H(j,3);
         cbar=H(j,2)+h*(k_i-H(j,1));
-        for l=1:numel(sets)
+        for l=1:length(sets)
             ids=sets{l};
             n=N(:,ids); m=M(:,ids);
-            u=ones(numel(ids),1);
+            u=ones(length(ids),1);
             A=n'*C*m+z*h*(u*u');
             if rcond(A)<1e-13
                 continue;
@@ -101,8 +106,8 @@ else
         error('MohrCoulomb:ReturnMapping','No admissible nonsingular Mohr-Coulomb return found. Check apex degeneracy and material parameters.');
     end
 
-    compression_edge=isequal(ids,[1 2]);
-    extension_edge=isequal(ids,[1 3]);
+    compression_edge=isequal(ids,[1;2]);
+    extension_edge=isequal(ids,[1;3]);
 
     % Spectral derivative: principal-value response and rotation of axes.
     D_ep=zeros(6);
