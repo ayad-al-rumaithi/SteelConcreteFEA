@@ -1,9 +1,9 @@
 function Model=Set_U(Model,U)
 t1=length(Model.Node);                                    
 for i=1:1:t1
-Model.Node{i,1}.Ux=U(Model.Node{i,1}.DOFx);
-Model.Node{i,1}.Uy=U(Model.Node{i,1}.DOFy);
-Model.Node{i,1}.Uz=U(Model.Node{i,1}.DOFz);
+Model.Node{i}.Ux=U(Model.Node{i}.DOFx);
+Model.Node{i}.Uy=U(Model.Node{i}.DOFy);
+Model.Node{i}.Uz=U(Model.Node{i}.DOFz);
 
 end
 

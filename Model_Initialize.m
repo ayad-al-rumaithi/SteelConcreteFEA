@@ -16,7 +16,7 @@ for i=1:1:length(Model.Node)
 end
 
 for i=1:1:length(Model.Element)
-    m=Model.Element{i,1}.Material;
+    m=Model.Element{i}.Material;
     
     switch Model.Material{m}.Type
     case 'Elastic Model'
@@ -37,8 +37,8 @@ for i=1:1:length(Model.Element)
         error('Unsupported material type: %s',Model.Material{m}.Type);
     end
 
-    for j=1:1:Model.Element{i,1}.No_Int_Points
-        Model.Element{i,1}.Integration_Points{j}=Material_State;
+    for j=1:1:Model.Element{i}.No_Int_Points
+        Model.Element{i}.Integration_Points{j}=Material_State;
     end
 end
 

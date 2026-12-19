@@ -15,11 +15,11 @@ R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));
 [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
 [Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):t:z(2));
 
-Material{1,1}.Name='Steel';
-Material{1,1}.E=200000;                                        %Modulus of elasticity of steel
-Material{1,1}.v=0.3;                                           %Poisson ratio of steel
-Material{1,1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
-Material{1,1}.Type='Elastic Plastic Model';
+Material{1}.Name='Steel';
+Material{1}.E=200000;                                        %Modulus of elasticity of steel
+Material{1}.v=0.3;                                           %Poisson ratio of steel
+Material{1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
+Material{1}.Type='Elastic Plastic Model';
 
 Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method
 Analysis_Options.Max_Iterations=10;                            %Solver max number of iterations
@@ -42,56 +42,56 @@ Mag_Factor=1;                                                  %Magnification fa
 %Top vertical Constraints
 for i=1:1:Nt
 [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),L+(Ex-2)*t);    
-Constraint{i,1}.DOF=DOFz;     Constraint{i,1}.U=0;
+Constraint{i}.DOF=DOFz;     Constraint{i}.U=0;
 XX(i)=Nodes3D(Node,1);
 end
 
 %Bottom vertical Constraints
 for i=1:1:Nt
 [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),(-Ex+2)*t);    
-Constraint{Nt+i,1}.DOF=DOFz;     Constraint{Nt+i,1}.U=0;
+Constraint{Nt+i}.DOF=DOFz;     Constraint{Nt+i}.U=0;
 end
 
 %Bottom Horizontal Constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,R,0,-Ex*t); 
-Constraint{2*Nt+1,1}.DOF=DOFx1;   Constraint{2*Nt+1,1}.U=0;
-Constraint{2*Nt+2,1}.DOF=DOFy1;   Constraint{2*Nt+2,1}.U=0;
+Constraint{2*Nt+1}.DOF=DOFx1;   Constraint{2*Nt+1}.U=0;
+Constraint{2*Nt+2}.DOF=DOFy1;   Constraint{2*Nt+2}.U=0;
 
 %Bottom Horizontal Constraints
 [DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,-R,0,-Ex*t); 
-Constraint{2*Nt+3,1}.DOF=DOFy2;   Constraint{2*Nt+3,1}.U=0;
+Constraint{2*Nt+3}.DOF=DOFy2;   Constraint{2*Nt+3}.U=0;
 
 %Prepare Model variable for the solver
 %--------------------------------------
 
 for i=1:1:size(Nodes3D,1)
     
-Model.Node{i,1}.x=Nodes3D(i,1);
-Model.Node{i,1}.y=Nodes3D(i,2);
-Model.Node{i,1}.z=Nodes3D(i,3);
+Model.Node{i}.x=Nodes3D(i,1);
+Model.Node{i}.y=Nodes3D(i,2);
+Model.Node{i}.z=Nodes3D(i,3);
 
-Model.Node{i,1}.DOFx=3*i-2;
-Model.Node{i,1}.DOFy=3*i-1;
-Model.Node{i,1}.DOFz=3*i;
+Model.Node{i}.DOFx=3*i-2;
+Model.Node{i}.DOFy=3*i-1;
+Model.Node{i}.DOFz=3*i;
 
 end
 
 NPrisms=size(Prisms,1);
 for i=1:1:NPrisms
     
-Model.Element{i,1}.Nodes=Prisms(i,:);
-Model.Element{i,1}.Type='wdg6';
-Model.Element{i,1}.No_Int_Points=6;
-Model.Element{i,1}.Material=1;
+Model.Element{i}.Nodes=Prisms(i,:);
+Model.Element{i}.Type='wdg6';
+Model.Element{i}.No_Int_Points=6;
+Model.Element{i}.Material=1;
 
 end
 
 for i=1:1:size(Bricks,1)
     
-Model.Element{NPrisms+i,1}.Nodes=Bricks(i,:);
-Model.Element{NPrisms+i,1}.Type='brick8';
-Model.Element{NPrisms+i,1}.No_Int_Points=8;
-Model.Element{NPrisms+i,1}.Material=1;
+Model.Element{NPrisms+i}.Nodes=Bricks(i,:);
+Model.Element{NPrisms+i}.Type='brick8';
+Model.Element{NPrisms+i}.No_Int_Points=8;
+Model.Element{NPrisms+i}.Material=1;
 
 end
 
@@ -144,7 +144,7 @@ Load(i)=Load(i)+Job{i}.Model.Constraint{j}.F;
 end
 
 Displacement(i)=Job{i}.Model.Constraint{1}.U;
-Deflection(i)=Job{i}.Model.Node{Nodeg2,1}.Uz-Job{i}.Model.Node{Nodeg1,1}.Uz;
+Deflection(i)=Job{i}.Model.Node{Nodeg2}.Uz-Job{i}.Model.Node{Nodeg1}.Uz;
 Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
 e_F(i)=Job{i}.Model.Analysis_Status.e_F;
     

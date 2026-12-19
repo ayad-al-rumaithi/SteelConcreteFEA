@@ -32,11 +32,11 @@ end
 [Nodes3D,Prisms] = Mesh2D_to_Mesh3D(Nodes,Triangles,y(1):t:y(2));
 junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:); %swap y with z
 
-Material{1,1}.Name='Steel';
-Material{1,1}.E=200000;                                        %Modulus of elasticity of steel
-Material{1,1}.v=0.3;                                           %Poisson ratio of steel
-Material{1,1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
-Material{1,1}.Type='Elastic Plastic Model';
+Material{1}.Name='Steel';
+Material{1}.E=200000;                                        %Modulus of elasticity of steel
+Material{1}.v=0.3;                                           %Poisson ratio of steel
+Material{1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
+Material{1}.Type='Elastic Plastic Model';
 
 Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method
 Analysis_Options.Max_Iterations=50;                            %Solver max number of iterations
@@ -60,24 +60,24 @@ Mag_Factor=1;                                                  %Magnification fa
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
 M1=length(DOFy1);
 for i=1:1:M1
-Constraint{3*i-2,1}.DOF=DOFx1(i);     Constraint{3*i-2,1}.U=0;
-Constraint{3*i-1,1}.DOF=DOFy1(i);     Constraint{3*i-1,1}.U=0;
-Constraint{3*i,1}.DOF=DOFz1(i);       Constraint{3*i,1}.U=0;
+Constraint{3*i-2}.DOF=DOFx1(i);     Constraint{3*i-2}.U=0;
+Constraint{3*i-1}.DOF=DOFy1(i);     Constraint{3*i-1}.U=0;
+Constraint{3*i}.DOF=DOFz1(i);       Constraint{3*i}.U=0;
 end
 
 %Left roller Constraints
 [DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],y(1),-H/2);
 M2=length(DOFy2);
 for i=1:1:M2
-Constraint{3*M1+2*i-1,1}.DOF=DOFx2(i);   Constraint{3*M1+2*i-1,1}.U=0;
-Constraint{3*M1+2*i,1}.DOF=DOFz2(i);     Constraint{3*M1+2*i,1}.U=0;
+Constraint{3*M1+2*i-1}.DOF=DOFx2(i);   Constraint{3*M1+2*i-1}.U=0;
+Constraint{3*M1+2*i}.DOF=DOFz2(i);     Constraint{3*M1+2*i}.U=0;
 end
 
 %Midspan Constraints
 [DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,[],(y(1)+y(2))/2,H/2);
 M3=length(DOFy3);
 for i=1:1:M3
-Constraint{3*M1+2*M2+i,1}.DOF=DOFz3(i);   Constraint{3*M1+2*M2+i,1}.U=0;
+Constraint{3*M1+2*M2+i}.DOF=DOFz3(i);   Constraint{3*M1+2*M2+i}.U=0;
 end
 
 %Prepare Model variable for the solver
@@ -85,23 +85,23 @@ end
 
 for i=1:1:size(Nodes3D,1)
     
-Model.Node{i,1}.x=Nodes3D(i,1);
-Model.Node{i,1}.y=Nodes3D(i,2);
-Model.Node{i,1}.z=Nodes3D(i,3);
+Model.Node{i}.x=Nodes3D(i,1);
+Model.Node{i}.y=Nodes3D(i,2);
+Model.Node{i}.z=Nodes3D(i,3);
 
-Model.Node{i,1}.DOFx=3*i-2;
-Model.Node{i,1}.DOFy=3*i-1;
-Model.Node{i,1}.DOFz=3*i;
+Model.Node{i}.DOFx=3*i-2;
+Model.Node{i}.DOFy=3*i-1;
+Model.Node{i}.DOFz=3*i;
 
 end
 
 for i=1:1:size(Prisms,1)
     
-Model.Element{i,1}.Nodes=Prisms(i,:);
+Model.Element{i}.Nodes=Prisms(i,:);
 
-Model.Element{i,1}.Type='wdg6';
-Model.Element{i,1}.No_Int_Points=6;
-Model.Element{i,1}.Material=1;
+Model.Element{i}.Type='wdg6';
+Model.Element{i}.No_Int_Points=6;
+Model.Element{i}.Material=1;
 
 end
 

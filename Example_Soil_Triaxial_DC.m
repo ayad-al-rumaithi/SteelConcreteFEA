@@ -15,13 +15,13 @@ R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));
 [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
 [Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):t:z(2));
 
-Material{1,1}.Name='Soil';
-Material{1,1}.E=30;                                           %Modulus of elasticity (MPa)
-Material{1,1}.v=0.3;                                          %Poisson ratio
-Material{1,1}.phi=30;                                         %Friction angle (degrees)
-Material{1,1}.psi=10;                                         %Dilation angle (degrees)
-Material{1,1}.Cohesion=[0 0.02;0.02 0.04;0.05 0.06];           %Plastic multiplier and cohesion (MPa)
-Material{1,1}.Type='Mohr Coulomb Model';
+Material{1}.Name='Soil';
+Material{1}.E=30;                                           %Modulus of elasticity (MPa)
+Material{1}.v=0.3;                                          %Poisson ratio
+Material{1}.phi=30;                                         %Friction angle (degrees)
+Material{1}.psi=10;                                         %Dilation angle (degrees)
+Material{1}.Cohesion=[0 0.02;0.02 0.04;0.05 0.06];           %Plastic multiplier and cohesion (MPa)
+Material{1}.Type='Mohr Coulomb Model';
 
 Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method
 Analysis_Options.Max_Iterations=10;                            %Solver max number of iterations
@@ -45,56 +45,56 @@ Mag_Factor=1;                                                  %Magnification fa
 [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,[],[],L);
 M1=length(DOFz);
 for i=1:1:M1
-Constraint{i,1}.DOF=DOFz(i);     Constraint{i,1}.U=0;
+Constraint{i}.DOF=DOFz(i);     Constraint{i}.U=0;
 end
 
 %Bottom vertical Constraints
 [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,[],[],0);
 M2=length(DOFz);
 for i=1:1:M2
-Constraint{M1+i,1}.DOF=DOFz(i);  Constraint{M1+i,1}.U=0;
+Constraint{M1+i}.DOF=DOFz(i);  Constraint{M1+i}.U=0;
 end
 
 %Bottom Horizontal Constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,R,0,0);
-Constraint{M1+M2+1,1}.DOF=DOFx1;   Constraint{M1+M2+1,1}.U=0;
-Constraint{M1+M2+2,1}.DOF=DOFy1;   Constraint{M1+M2+2,1}.U=0;
+Constraint{M1+M2+1}.DOF=DOFx1;   Constraint{M1+M2+1}.U=0;
+Constraint{M1+M2+2}.DOF=DOFy1;   Constraint{M1+M2+2}.U=0;
 
 %Bottom Horizontal Constraints
 [DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,-R,0,0);
-Constraint{M1+M2+3,1}.DOF=DOFy2;   Constraint{M1+M2+3,1}.U=0;
+Constraint{M1+M2+3}.DOF=DOFy2;   Constraint{M1+M2+3}.U=0;
 
 %Prepare Model variable for the solver
 %--------------------------------------
 
 for i=1:1:size(Nodes3D,1)
     
-Model.Node{i,1}.x=Nodes3D(i,1);
-Model.Node{i,1}.y=Nodes3D(i,2);
-Model.Node{i,1}.z=Nodes3D(i,3);
+Model.Node{i}.x=Nodes3D(i,1);
+Model.Node{i}.y=Nodes3D(i,2);
+Model.Node{i}.z=Nodes3D(i,3);
 
-Model.Node{i,1}.DOFx=3*i-2;
-Model.Node{i,1}.DOFy=3*i-1;
-Model.Node{i,1}.DOFz=3*i;
+Model.Node{i}.DOFx=3*i-2;
+Model.Node{i}.DOFy=3*i-1;
+Model.Node{i}.DOFz=3*i;
 
 end
 
 NPrisms=size(Prisms,1);
 for i=1:1:NPrisms
     
-Model.Element{i,1}.Nodes=Prisms(i,:);
-Model.Element{i,1}.Type='wdg6';
-Model.Element{i,1}.No_Int_Points=6;
-Model.Element{i,1}.Material=1;
+Model.Element{i}.Nodes=Prisms(i,:);
+Model.Element{i}.Type='wdg6';
+Model.Element{i}.No_Int_Points=6;
+Model.Element{i}.Material=1;
 
 end
 
 for i=1:1:size(Bricks,1)
     
-Model.Element{NPrisms+i,1}.Nodes=Bricks(i,:);
-Model.Element{NPrisms+i,1}.Type='brick8';
-Model.Element{NPrisms+i,1}.No_Int_Points=8;
-Model.Element{NPrisms+i,1}.Material=1;
+Model.Element{NPrisms+i}.Nodes=Bricks(i,:);
+Model.Element{NPrisms+i}.Type='brick8';
+Model.Element{NPrisms+i}.No_Int_Points=8;
+Model.Element{NPrisms+i}.Material=1;
 
 end
 
@@ -128,7 +128,7 @@ end
 U_s=zeros(M1+M2+3,1);
 
 %Isotropic confinement
-Displacement_0=-(1-2*Material{1,1}.v)*Pressure/Material{1,1}.E*L;
+Displacement_0=-(1-2*Material{1}.v)*Pressure/Material{1}.E*L;
 Factor=0.2:0.2:1;
 for i=1:1:length(Factor)
 U_s(1:M1)=Factor(i)*Displacement_0;

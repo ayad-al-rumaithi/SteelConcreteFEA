@@ -35,33 +35,33 @@ end
 end
 Tetrahedrons(II,:)=[];
 
-Material{1,1}.Name='Concrete';
-Material{1,1}.E=30000;                  %Modulus of elasticity of concrete
-Material{1,1}.v=0.2;                    %Poisson ratio of concrete
-Material{1,1}.Type='Damage Plasticity Model';
+Material{1}.Name='Concrete';
+Material{1}.E=30000;                  %Modulus of elasticity of concrete
+Material{1}.v=0.2;                    %Poisson ratio of concrete
+Material{1}.Type='Damage Plasticity Model';
 
 %Plasticity parameters
-Material{1,1}.psi=35;
-Material{1,1}.ecc=0.1;
-Material{1,1}.Kc=2/3;
-Material{1,1}.rb0_rc0=1.16;
+Material{1}.psi=35;
+Material{1}.ecc=0.1;
+Material{1}.Kc=2/3;
+Material{1}.rb0_rc0=1.16;
 
 %Tensile stress versus cracking displacement
-Material{1,1}.Tension_Stress_Displacement=[
+Material{1}.Tension_Stress_Displacement=[
     0           3.33000
     0.03723724  0.66600
     0.18544157  0.00333
 ];
 
 %Tensile damage versus cracking displacement
-Material{1,1}.Tension_Damage_Displacement=[
+Material{1}.Tension_Damage_Displacement=[
     0           0
     0.03723724  0.60
     0.18544157  0.99
 ];
 
 %Compressive stress versus inelastic strain
-Material{1,1}.Compression_Stress=[
+Material{1}.Compression_Stress=[
     0           11.600
     0.000100    17.400
     0.000300    23.200
@@ -76,7 +76,7 @@ Material{1,1}.Compression_Stress=[
 ];
 
 %Compressive damage versus inelastic strain
-Material{1,1}.Compression_Damage=[
+Material{1}.Compression_Damage=[
     0           0
     0.000100    0
     0.000300    0
@@ -112,31 +112,31 @@ Mag_Factor=100;                                                %Magnification fa
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
 M1=length(DOFy1);
 for i=1:1:M1
-Constraint{3*i-2,1}.DOF=DOFx1(i);     Constraint{3*i-2,1}.U=0;
-Constraint{3*i-1,1}.DOF=DOFy1(i);     Constraint{3*i-1,1}.U=0;
-Constraint{3*i,1}.DOF=DOFz1(i);       Constraint{3*i,1}.U=0;
+Constraint{3*i-2}.DOF=DOFx1(i);     Constraint{3*i-2}.U=0;
+Constraint{3*i-1}.DOF=DOFy1(i);     Constraint{3*i-1}.U=0;
+Constraint{3*i}.DOF=DOFz1(i);       Constraint{3*i}.U=0;
 end
 
 %Left roller Constraints
 [DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],y(1),-H/2);
 M2=length(DOFy2);
 for i=1:1:M2
-Constraint{3*M1+2*i-1,1}.DOF=DOFx2(i);   Constraint{3*M1+2*i-1,1}.U=0;
-Constraint{3*M1+2*i,1}.DOF=DOFz2(i);     Constraint{3*M1+2*i,1}.U=0;
+Constraint{3*M1+2*i-1}.DOF=DOFx2(i);   Constraint{3*M1+2*i-1}.U=0;
+Constraint{3*M1+2*i}.DOF=DOFz2(i);     Constraint{3*M1+2*i}.U=0;
 end
 
 %Midspan Constraints 1
 [DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,[],40/81*L,H/2);
 M3=length(DOFy3);
 for i=1:1:M3
-Constraint{3*M1+2*M2+i,1}.DOF=DOFz3(i);   Constraint{3*M1+2*M2+i,1}.U=0;
+Constraint{3*M1+2*M2+i}.DOF=DOFz3(i);   Constraint{3*M1+2*M2+i}.U=0;
 end
 
 %Midspan Constraints 2
 [DOFx4, DOFy4, DOFz4, Node4]=find_DOF_from_Nodes(Nodes3D,[],41/81*L,H/2);
 M4=length(DOFy4);
 for i=1:1:M4
-Constraint{3*M1+2*M2+M3+i,1}.DOF=DOFz4(i);   Constraint{3*M1+2*M2+M3+i,1}.U=0;
+Constraint{3*M1+2*M2+M3+i}.DOF=DOFz4(i);   Constraint{3*M1+2*M2+M3+i}.U=0;
 end
 
 %Prepare Model variable for the solver
@@ -144,23 +144,23 @@ end
 
 for i=1:1:size(Nodes3D,1)
     
-Model.Node{i,1}.x=Nodes3D(i,1);
-Model.Node{i,1}.y=Nodes3D(i,2);
-Model.Node{i,1}.z=Nodes3D(i,3);
+Model.Node{i}.x=Nodes3D(i,1);
+Model.Node{i}.y=Nodes3D(i,2);
+Model.Node{i}.z=Nodes3D(i,3);
 
-Model.Node{i,1}.DOFx=3*i-2;
-Model.Node{i,1}.DOFy=3*i-1;
-Model.Node{i,1}.DOFz=3*i;
+Model.Node{i}.DOFx=3*i-2;
+Model.Node{i}.DOFy=3*i-1;
+Model.Node{i}.DOFz=3*i;
 
 end
 
 for i=1:1:size(Tetrahedrons,1)
     
-Model.Element{i,1}.Nodes=Tetrahedrons(i,:);
+Model.Element{i}.Nodes=Tetrahedrons(i,:);
 
-Model.Element{i,1}.Type='tetra4';
-Model.Element{i,1}.No_Int_Points=1;
-Model.Element{i,1}.Material=1;
+Model.Element{i}.Type='tetra4';
+Model.Element{i}.No_Int_Points=1;
+Model.Element{i}.Material=1;
 
 end
 
