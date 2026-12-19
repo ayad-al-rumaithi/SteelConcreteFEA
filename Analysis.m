@@ -22,6 +22,7 @@ dU_s=U_s-U_s_i;                                           %Incremental Constrain
 NDOF=Model.NDOF;
 Free=[1:1:NDOF]'; Free(Support)=[];                       %Get Free DOF
 DU=zeros(NDOF,1); DU(Support)= dU_s;                      %Initial Displacement Increment
+dU=zeros(NDOF,1);
 
 
 Model.Force=Force;                                        %Set Model external Force
@@ -69,7 +70,7 @@ eta=Line_Search(Model,Modeli,U_i,dU_f,Free,dU_s,Support,F_ex,Analysis_Options.Li
 if isnan(eta); break; end
 end
 end
-dU(Free,1)=eta*dU_f; dU(Support,1)=dU_s;                 %Displacement Incremenet
+dU(Free)=eta*dU_f; dU(Support)=dU_s;                 %Displacement Incremenet
 
 
 DU=DU+dU;                                                          %Total displacement increment

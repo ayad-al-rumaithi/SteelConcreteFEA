@@ -24,15 +24,21 @@ function Plot_Results(Model,Mag_Factor,Result_type,Materials)
 % are zero. Select materials to avoid mixing local and global components.
 
 NNode=length(Model.Node);
+X=zeros(NNode,1);
+Y=zeros(NNode,1);
+Z=zeros(NNode,1);
+Ux=zeros(NNode,1);
+Uy=zeros(NNode,1);
+Uz=zeros(NNode,1);
 
 for i=1:1:NNode
-    X(i,1)=Model.Node{i}.x;
-    Y(i,1)=Model.Node{i}.y;
-    Z(i,1)=Model.Node{i}.z;
+    X(i)=Model.Node{i}.x;
+    Y(i)=Model.Node{i}.y;
+    Z(i)=Model.Node{i}.z;
 
-    Ux(i,1)=Model.Node{i}.Ux;
-    Uy(i,1)=Model.Node{i}.Uy;
-    Uz(i,1)=Model.Node{i}.Uz;
+    Ux(i)=Model.Node{i}.Ux;
+    Uy(i)=Model.Node{i}.Uy;
+    Uz(i)=Model.Node{i}.Uz;
 end
 
 figure;
@@ -93,23 +99,23 @@ for c=1:1:length(Selected_Elements)
 
     switch Result_type
     case {1,2,3,4,5,6}
-        Result(c,1)=e(Result_type);
+        Result(c)=e(Result_type);
     case {7,8,9,10,11,12}
-        Result(c,1)=s(Result_type-6);
+        Result(c)=s(Result_type-6);
     case 13
-        Result(c,1)=k;
+        Result(c)=k;
     case 14
-        Result(c,1)=k_D;
+        Result(c)=k_D;
     case 15
-        Result(c,1)=d;
+        Result(c)=d;
     case 16
-        Result(c,1)=k_Dt;
+        Result(c)=k_Dt;
     case 17
-        Result(c,1)=k_Dc;
+        Result(c)=k_Dc;
     case 18
-        Result(c,1)=d_t;
+        Result(c)=d_t;
     case 19
-        Result(c,1)=d_c;
+        Result(c)=d_c;
     end
 
     switch Element_Type
