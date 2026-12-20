@@ -17,6 +17,11 @@ end
 
 for i=1:1:length(Model.Element)
     m=Model.Element{i}.Material;
+    validateattributes(m,{'numeric'},{'scalar','real','finite','integer','positive','<=',length(Model.Material)},...
+        'Model_Initialize','Element.Material');
+    if isempty(Model.Material{m})
+        error('Model_Initialize:UndefinedMaterial','Material %d of element %d is undefined.',m,i);
+    end
     
     switch Model.Material{m}.Type
     case 'Elastic Model'
@@ -37,7 +42,15 @@ for i=1:1:length(Model.Element)
         error('Unsupported material type: %s',Model.Material{m}.Type);
     end
 
+    Definition=Element_Definition(Model.Element{i}.Type);
+    if length(Material_State.e)~=Definition.N_Components
+        error('Model_Initialize:IncompatibleMaterial',...
+              'Material type %s is incompatible with element %d (%s).',Model.Material{m}.Type,i,Model.Element{i}.Type);
+    end
+
     N_Int=Model.Element{i}.No_Int_Points;
+    Integration_Rule=Definition.Integration_Rule;
+    Integration_Rule(N_Int,Model.Element{i}.Type);
     Model.Element{i}.Integration_Points=cell(1,N_Int);
     for j=1:1:N_Int
         Model.Element{i}.Integration_Points{j}=Material_State;

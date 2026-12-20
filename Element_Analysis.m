@@ -1,83 +1,42 @@
 function [Element]=Element_Analysis(Element,Material,V,U)
 
-Element_Type=Element.Type;
+Definition=Element_Definition(Element.Type);
+Element_Category=Definition.Category;
+F_eq=Definition.F_eq;
+Integration_Rule=Definition.Integration_Rule;
+Kinematics=Definition.Kinematics;
+
+N_Int=Element.No_Int_Points;
+[r,s,t,w]=Integration_Rule(N_Int,Element.Type);
+
+% Allocate and evaluate shape-function matrices by category.
 Integration_Points=Element.Integration_Points;
 UU=reshape(U',size(U,1)*size(U,2),1);
 NUU=length(UU);
-N_Int=Element.No_Int_Points;
 J_det=zeros(N_Int,1);
 B=cell(1,N_Int);
 B_e=cell(1,N_Int);
 G=cell(1,N_Int);
 K=zeros(NUU,NUU);
 f=zeros(NUU,1);
-%--------------------------------------------------------------------------
-% Element types and integration rules.
-switch Element_Type
-case 'wdg6'
-    Element_Category='Solid';
-    F_eq=2;
-    if N_Int==6
-        r=[0.166666667;  0.666666667;  0.166666667;  0.166666667; 0.666666667; 0.166666667];
-        s=[0.166666667;  0.166666667;  0.666666667;  0.166666667; 0.166666667; 0.666666667];
-        t=[-0.577350269; -0.577350269; -0.577350269; 0.577350269; 0.577350269; 0.577350269];
-        w=[0.166666667;  0.166666667;  0.166666667;  0.166666667; 0.166666667; 0.166666667];
-    end
+switch Element_Category
+case 'Solid'
     for i=1:1:N_Int
-        [J_det(i), B{i}]=wdg6(V,r(i),s(i),t(i));
+        [J_det(i), B{i}]=Kinematics(V,r(i),s(i),t(i));
     end
-case 'tetra4'
-    Element_Category='Solid';
-    F_eq=6;
-    if N_Int==1
-        r=[1/4];
-        s=[1/4];
-        t=[1/4];
-        w=[1/6];
-    end
+case 'Solid TL'
     for i=1:1:N_Int
-        [J_det(i), B{i}]=tetra4(V,r(i),s(i),t(i));
+        [J_det(i), B{i}, B_e{i}, G{i}]=Kinematics(V,UU,r(i),s(i),t(i));
     end
-case {'brick8','brick8 TL'}
-    F_eq=1;
-    if N_Int==8
-        r=1/sqrt(3)*[-1; 1; 1; -1; -1; 1; 1; -1];
-        s=1/sqrt(3)*[-1; -1; 1; 1; -1; -1; 1; 1];
-        t=1/sqrt(3)*[-1; -1; -1; -1; 1; 1; 1; 1];
-        w=[1; 1; 1; 1; 1; 1; 1; 1];
-    end
-    if strcmp(Element_Type,'brick8 TL')
-        Element_Category='Solid TL';
-        for i=1:1:N_Int
-            [J_det(i), B{i}, B_e{i}, G{i}]=brick8_TL(V,UU,r(i),s(i),t(i));
-        end
-    else
-        Element_Category='Solid';
-        for i=1:1:N_Int
-            [J_det(i), B{i}]=brick8(V,r(i),s(i),t(i));
-        end
-    end
-case 'truss2'
-    Element_Category='Bar';
-    if N_Int==1
-        r=[0];
-        w=[2];
-    end
+case 'Bar'
     for i=1:1:N_Int
-        [J_det(i), B{i}]=truss2(V,r(i));
+        [J_det(i), B{i}]=Kinematics(V,r(i));
     end
-case 'spring2'
-    Element_Category='Spring';
-    if N_Int==1
-        r=[0];
-        w=[1];
-    end
+case 'Spring'
     Direction=Element.Direction;
     for i=1:1:N_Int
-        [J_det(i), B{i}]=spring2(V,Direction,r(i));
+        [J_det(i), B{i}]=Kinematics(V,Direction,r(i));
     end
-otherwise
-    error('Unsupported element type: %s',Element_Type);
 end
 %--------------------------------------------------------------------------
 for i=1:1:N_Int                             %Check Jacobian

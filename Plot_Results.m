@@ -1,8 +1,8 @@
 function Plot_Results(Model,Mag_Factor,Result_type,Materials)
 
 % Mag_Factor: 0 = undeformed, 1 = actual deformation, >1 = magnified.
-% Materials: vector of material indices to be plotted.
-% Supported elements: wdg6, tetra4, brick8, brick8 TL and truss2.
+% Materials: nonempty vector of valid material indices to be plotted.
+% Plotting topology and supported elements are defined in Element_Definition.
 % Springs are excluded from rendering and color-scale calculations.
 %
 % Result_type:
@@ -23,6 +23,17 @@ function Plot_Results(Model,Mag_Factor,Result_type,Materials)
 % Truss components: local axial strain (1) and stress (7); other components
 % are zero. Select materials to avoid mixing local and global components.
 
+validateattributes(Mag_Factor,{'numeric'},{'scalar','real','finite'},'Plot_Results','Mag_Factor');
+validateattributes(Result_type,{'numeric'},{'scalar','real','finite','integer','>=',0,'<=',19},...
+    'Plot_Results','Result_type');
+validateattributes(Materials,{'numeric'},{'vector','nonempty','real','finite','integer','positive','<=',length(Model.Material)},...
+    'Plot_Results','Materials');
+for i=1:1:length(Materials)
+    if isempty(Model.Material{Materials(i)})
+        error('Plot_Results:UndefinedMaterial','Material %d is undefined.',Materials(i));
+    end
+end
+
 NNode=length(Model.Node);
 X=zeros(NNode,1);
 Y=zeros(NNode,1);
@@ -41,56 +52,41 @@ for i=1:1:NNode
     Uz(i)=Model.Node{i}.Uz;
 end
 
-figure;
-
 X=X+Ux*Mag_Factor;
 Y=Y+Uy*Mag_Factor;
 Z=Z+Uz*Mag_Factor;
 
 NElement=length(Model.Element);
-Supported_Element_Types={'wdg6','tetra4','brick8','brick8 TL','truss2'};
-Selected_Elements=false(NElement,1);
-NPrisms=0;
-NTetrahedrons=0;
-NBricks=0;
-NLines=0;
+Plot_Group=zeros(NElement,1);
+Plot_Definitions=cell(1,0);
 
 for i=1:1:NElement
-    Selected_Elements(i)=ismember(Model.Element{i}.Type,Supported_Element_Types) ...
-        && ismember(Model.Element{i}.Material,Materials);
-    if Selected_Elements(i)
-        switch Model.Element{i}.Type
-        case 'wdg6'
-            NPrisms=NPrisms+1;
-        case 'tetra4'
-            NTetrahedrons=NTetrahedrons+1;
-        case {'brick8','brick8 TL'}
-            NBricks=NBricks+1;
-        case 'truss2'
-            NLines=NLines+1;
+    if ismember(Model.Element{i}.Material,Materials)
+        Definition=Element_Definition(Model.Element{i}.Type);
+        g=Definition.Plot_Group;
+        if g>0
+            Plot_Group(i)=g;
+            if g>length(Plot_Definitions) || isempty(Plot_Definitions{g})
+                Plot_Definitions{g}=Definition;
+            else
+                Previous=Plot_Definitions{g};
+                if Previous.N_Nodes~=Definition.N_Nodes || Previous.N_Components~=Definition.N_Components ||...
+                   ~strcmp(Previous.Plot_Style,Definition.Plot_Style) || ~isequal(Previous.Plot_Faces,Definition.Plot_Faces)
+                    error('Plot_Results:IncompatiblePlotGroup','Incompatible definitions for plot group %d.',g);
+                end
+            end
         end
     end
 end
-Selected_Elements=find(Selected_Elements);
+Selected_Elements=find(Plot_Group>0);
+Plot_Group=Plot_Group(Selected_Elements);
 Result=zeros(length(Selected_Elements),1);
 
-Prisms=zeros(NPrisms,6);
-Tetrahedrons=zeros(NTetrahedrons,4);
-Bricks=zeros(NBricks,8);
-Lines=zeros(NLines,2);
-I_prisms=zeros(NPrisms,1);
-I_Tetrahedrons=zeros(NTetrahedrons,1);
-I_Bricks=zeros(NBricks,1);
-I_Lines=zeros(NLines,1);
-
-j_Prisms=0;
-j_Tetrahedrons=0;
-j_Bricks=0;
-j_Lines=0;
+figure;
 
 for c=1:1:length(Selected_Elements)
     i=Selected_Elements(c);
-    Element_Type=Model.Element{i}.Type;
+    Definition=Plot_Definitions{Plot_Group(c)};
     Material_Type=Model.Material{Model.Element{i}.Material}.Type;
     e=zeros(6,1); s=zeros(6,1); k=0; k_D=0; d=0; k_Dt=0; k_Dc=0; d_t=0; d_c=0;
 
@@ -98,7 +94,7 @@ for c=1:1:length(Selected_Elements)
     for j=1:1:No_Int_Points
         IP=Model.Element{i}.Integration_Points{j};
 
-        if strcmp(Element_Type,'truss2')
+        if Definition.N_Components==1
             e(1)=e(1)+IP.e/No_Int_Points;
             s(1)=s(1)+IP.s/No_Int_Points;
         else
@@ -143,97 +139,67 @@ for c=1:1:length(Selected_Elements)
         Result(c)=d_c;
     end
 
-    switch Element_Type
-    case 'wdg6'
-        j_Prisms=j_Prisms+1;
-        Prisms(j_Prisms,:)=Model.Element{i}.Nodes;
-        I_prisms(j_Prisms)=c;
-    case 'tetra4'
-        j_Tetrahedrons=j_Tetrahedrons+1;
-        Tetrahedrons(j_Tetrahedrons,:)=Model.Element{i}.Nodes;
-        I_Tetrahedrons(j_Tetrahedrons)=c;
-    case {'brick8','brick8 TL'}
-        j_Bricks=j_Bricks+1;
-        Bricks(j_Bricks,:)=Model.Element{i}.Nodes;
-        I_Bricks(j_Bricks)=c;
-    case 'truss2'
-        j_Lines=j_Lines+1;
-        Lines(j_Lines,:)=Model.Element{i}.Nodes;
-        I_Lines(j_Lines)=c;
-    end
 end
 %--------------------------------------------------------------------------
-if j_Prisms>0
-    Triangles=[Prisms(:,1) Prisms(:,2) Prisms(:,3); ...
-               Prisms(:,4) Prisms(:,5) Prisms(:,6)];
-    Rectangles=[Prisms(:,1) Prisms(:,2) Prisms(:,5) Prisms(:,4); ...
-                Prisms(:,2) Prisms(:,3) Prisms(:,6) Prisms(:,5); ...
-                Prisms(:,1) Prisms(:,3) Prisms(:,6) Prisms(:,4)];
-    if Result_type==0
-        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
-        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
-    else
-        ResultT=[Result(I_prisms) ; Result(I_prisms)];
-        ResultR=[Result(I_prisms) ; Result(I_prisms) ; Result(I_prisms)];
-        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceVertexCData',ResultT,'FaceColor','flat','EdgeAlpha',0.05);
-        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceVertexCData',ResultR,'FaceColor','flat','EdgeAlpha',0.05);
-        colorbar
+% Build faces in blocks, retaining element and face order within each group.
+Groups=unique(Plot_Group);
+for i=1:1:length(Groups)
+    g=Groups(i);
+    Definition=Plot_Definitions{g};
+    I=find(Plot_Group==g);
+    NGroup=length(I);
+    Connectivity=zeros(NGroup,Definition.N_Nodes);
+    for j=1:1:NGroup
+        Connectivity(j,:)=Model.Element{Selected_Elements(I(j))}.Nodes;
     end
-end
-%--------------------------------------------------------------------------
-if j_Tetrahedrons>0
-    Triangles=[Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,3); ...
-               Tetrahedrons(:,1) Tetrahedrons(:,2) Tetrahedrons(:,4); ...
-               Tetrahedrons(:,2) Tetrahedrons(:,3) Tetrahedrons(:,4); ...
-               Tetrahedrons(:,3) Tetrahedrons(:,1) Tetrahedrons(:,4)];
-    if Result_type==0
-        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
-    else
-        ResultT=[Result(I_Tetrahedrons) ; Result(I_Tetrahedrons) ; Result(I_Tetrahedrons) ; Result(I_Tetrahedrons)];
-        patch('Faces',Triangles,'Vertices',[X Y Z],'FaceVertexCData',ResultT,'FaceColor','flat','EdgeAlpha',0.05);
-        colorbar
-    end
-end
-%--------------------------------------------------------------------------
-if j_Bricks>0
-    Rectangles=[Bricks(:,1) Bricks(:,2) Bricks(:,3) Bricks(:,4); ...
-                Bricks(:,5) Bricks(:,6) Bricks(:,7) Bricks(:,8); ...
-                Bricks(:,1) Bricks(:,2) Bricks(:,6) Bricks(:,5); ...
-                Bricks(:,2) Bricks(:,3) Bricks(:,7) Bricks(:,6); ...
-                Bricks(:,3) Bricks(:,4) Bricks(:,8) Bricks(:,7); ...
-                Bricks(:,4) Bricks(:,1) Bricks(:,5) Bricks(:,8)];
-    if Result_type==0
-        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
-    else
-        ResultR=[Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks) ; Result(I_Bricks)];
-        patch('Faces',Rectangles,'Vertices',[X Y Z],'FaceVertexCData',ResultR,'FaceColor','flat','EdgeAlpha',0.05);
-        colorbar
-    end
-end
-%--------------------------------------------------------------------------
-if j_Lines>0
-    if Result_type==0
-        for j = 1:j_Lines
-            line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color','red','LineWidth',1);
+
+    switch Definition.Plot_Style
+    case 'Faces'
+        for k=1:1:length(Definition.Plot_Faces)
+            Local_Faces=Definition.Plot_Faces{k};
+            NFace=size(Local_Faces,1);
+            Faces=zeros(NGroup*NFace,size(Local_Faces,2));
+            for j=1:1:NFace
+                Faces((j-1)*NGroup+1:j*NGroup,:)=Connectivity(:,Local_Faces(j,:));
+            end
+            if Result_type==0
+                patch('Faces',Faces,'Vertices',[X Y Z],'FaceColor','green','EdgeAlpha',0.05);
+            else
+                ResultF=repmat(Result(I),NFace,1);
+                patch('Faces',Faces,'Vertices',[X Y Z],'FaceVertexCData',ResultF,'FaceColor','flat','EdgeAlpha',0.05);
+            end
         end
-    else
-        ResultL= Result(I_Lines);
-        cmap = colormap;
-        if max(Result)==min(Result)
-            Color_Index=round((size(cmap,1)+1)/2)*ones(size(ResultL));
+        if Result_type~=0
+            colorbar
+        end
+    case 'Lines'
+        Lines=Connectivity(:,Definition.Plot_Faces{1});
+        j_Lines=size(Lines,1);
+        if Result_type==0
+            for j = 1:j_Lines
+                line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color','red','LineWidth',1);
+            end
         else
-            Color_Index=round(1+(size(cmap,1)-1)* ...
-                (ResultL-min(Result))/(max(Result)-min(Result)));
+            ResultL= Result(I);
+            cmap = colormap;
+            if max(Result)==min(Result)
+                Color_Index=round((size(cmap,1)+1)/2)*ones(size(ResultL));
+            else
+                Color_Index=round(1+(size(cmap,1)-1)* ...
+                    (ResultL-min(Result))/(max(Result)-min(Result)));
+            end
+            for j = 1:j_Lines
+                line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color',cmap(Color_Index(j),:),'LineWidth',1);
+            end
+            colorbar
+            if max(Result)==min(Result)
+                caxis([Result(1)-1,Result(1)+1]);
+            else
+                caxis([min(Result),max(Result)]);
+            end
         end
-        for j = 1:j_Lines
-            line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color',cmap(Color_Index(j),:),'LineWidth',1);
-        end
-        colorbar
-        if max(Result)==min(Result)
-            caxis([Result(1)-1,Result(1)+1]);
-        else
-            caxis([min(Result),max(Result)]);
-        end
+    otherwise
+        error('Plot_Results:UnsupportedPlotStyle','Unsupported plot style: %s.',Definition.Plot_Style);
     end
 end
 %--------------------------------------------------------------------------
