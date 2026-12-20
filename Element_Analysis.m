@@ -44,19 +44,23 @@ if J_det(i)<0; error('Negative Jacobian'); end
 end
 %--------------------------------------------------------------------------
 % Element integration by category.
+Material_Def=Material_Definition(Material.Type);
+Preprocess=Material_Def.Preprocess;
+Constitutive_Model=Material_Def.Constitutive_Model;
+
 switch Element_Category
 case {'Solid','Solid TL'}
     Vol=w'*J_det;
     Element.Vol=Vol;
     l_eq=(F_eq*Vol)^(1/3);
-    Material_hat=Material_Preprocess(Material,l_eq);
+    Material_hat=Preprocess(Material,l_eq);
     for i=1:1:N_Int
         if strcmp(Element_Category,'Solid TL')
             e=B_e{i}*UU;
         else
             e=B{i}*UU;
         end
-        [Integration_Points{i},D]=Material_Model(Material_hat,Integration_Points{i},e);
+        [Integration_Points{i},D]=Constitutive_Model(Material_hat,Integration_Points{i},e);
         K=K+w(i)*J_det(i)*B{i}'*D*B{i};
         s=Integration_Points{i}.s;
         f=f+w(i)*J_det(i)*B{i}'*s;
@@ -82,11 +86,11 @@ case 'Bar'
     Length=w'*J_det;
     Element.Length=Length;
     l_eq=Length;
-    Material_hat=Material_Preprocess(Material,l_eq);
+    Material_hat=Preprocess(Material,l_eq);
     A=Element.A; %section area
     for i=1:1:N_Int
         e=B{i}*UU;
-        [Integration_Points{i},D]=Material_Model(Material_hat,Integration_Points{i},e);
+        [Integration_Points{i},D]=Constitutive_Model(Material_hat,Integration_Points{i},e);
         K=K+A*w(i)*J_det(i)*B{i}'*D*B{i};
         s=Integration_Points{i}.s;
         f=f+A*w(i)*J_det(i)*B{i}'*s;
@@ -96,10 +100,10 @@ case 'Bar'
     end
 case 'Spring'
     l_eq=[];
-    Material_hat=Material_Preprocess(Material,l_eq);
+    Material_hat=Preprocess(Material,l_eq);
     for i=1:1:N_Int
         e=B{i}*UU;
-        [Integration_Points{i},D]=Material_Model(Material_hat,Integration_Points{i},e);
+        [Integration_Points{i},D]=Constitutive_Model(Material_hat,Integration_Points{i},e);
         K=K+w(i)*J_det(i)*B{i}'*D*B{i};
         s=Integration_Points{i}.s;
         f=f+w(i)*J_det(i)*B{i}'*s;

@@ -84,11 +84,16 @@ Result=zeros(length(Selected_Elements),1);
 
 figure;
 
+History_Fields={'k','k_D','d','k_Dt','k_Dc','d_t','d_c'};
+
 for c=1:1:length(Selected_Elements)
     i=Selected_Elements(c);
     Definition=Plot_Definitions{Plot_Group(c)};
-    Material_Type=Model.Material{Model.Element{i}.Material}.Type;
-    e=zeros(6,1); s=zeros(6,1); k=0; k_D=0; d=0; k_Dt=0; k_Dc=0; d_t=0; d_c=0;
+    Material_Def=Material_Definition(Model.Material{Model.Element{i}.Material}.Type);
+    I_History=find(ismember(History_Fields(:),Material_Def.Plot_History));
+    e=zeros(6,1);
+    s=zeros(6,1);
+    History=zeros(length(History_Fields),1);
 
     No_Int_Points=Model.Element{i}.No_Int_Points;
     for j=1:1:No_Int_Points
@@ -102,19 +107,9 @@ for c=1:1:length(Selected_Elements)
             s=s+IP.s/No_Int_Points;
         end
 
-        switch Material_Type
-        case {'Elastic Plastic Model','Elastic Plastic Model 1D','Mohr Coulomb Model'}
-            k=k+IP.k/No_Int_Points;
-        case 'Damage Plasticity Model'
-            k=k+IP.k/No_Int_Points;
-            k_Dt=k_Dt+IP.k_Dt/No_Int_Points;
-            k_Dc=k_Dc+IP.k_Dc/No_Int_Points;
-            d_t=d_t+IP.d_t/No_Int_Points;
-            d_c=d_c+IP.d_c/No_Int_Points;
-        case 'Elastic Plastic Ductile Damage Model'
-            k=k+IP.k/No_Int_Points;
-            k_D=k_D+IP.k_D/No_Int_Points;
-            d=d+IP.d/No_Int_Points;
+        for h=1:1:length(I_History)
+            Index=I_History(h);
+            History(Index)=History(Index)+IP.(History_Fields{Index})/No_Int_Points;
         end
     end
 
@@ -123,20 +118,8 @@ for c=1:1:length(Selected_Elements)
         Result(c)=e(Result_type);
     case {7,8,9,10,11,12}
         Result(c)=s(Result_type-6);
-    case 13
-        Result(c)=k;
-    case 14
-        Result(c)=k_D;
-    case 15
-        Result(c)=d;
-    case 16
-        Result(c)=k_Dt;
-    case 17
-        Result(c)=k_Dc;
-    case 18
-        Result(c)=d_t;
-    case 19
-        Result(c)=d_c;
+    case {13,14,15,16,17,18,19}
+        Result(c)=History(Result_type-12);
     end
 
 end
