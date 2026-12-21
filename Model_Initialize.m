@@ -1,12 +1,16 @@
 function Model=Model_Initialize(Model)
 
 % Initialize a new model once, before defining its loading steps.
-% Do not call again when continuing from a previously analyzed model.
+% Continue successive jobs without initializing the model again.
+
+if isfield(Model,'Initialized') && Model.Initialized
+    error('Model_Initialize:AlreadyInitialized',...
+          'The model has already been initialized.');
+end
 
 disp('-Initialize Model');
 
 Model.NDOF=3*length(Model.Node);
-Model.Analysis_Status.Analyzed=0;
 Model.Force=[];
 
 for i=1:1:length(Model.Node)
@@ -40,6 +44,10 @@ for i=1:1:length(Model.Element)
         Model.Element{i}.Integration_Points{j}=Material_State;
     end
 end
+
+Model=Model_Update_Elements(Model,Model);
+disp('-Update Model Elements');
+Model.Initialized=true;
 
 disp(' ');
 

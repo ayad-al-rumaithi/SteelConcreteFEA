@@ -8,9 +8,6 @@ disp('-----------------------');
 
 
 Modeli=Model;                                             %Initial Model
-if Model.Analysis_Status.Analyzed==0
-    Model=Model_Update_Elements(Model,Modeli);disp('-Update Model Elements');
-end
 
 [Support]=Get_Support(Model);                             %Get Constraint Vector
 [U_s]=Get_U_s(Model);                                     %Current Constraint Displacement equals to initial
@@ -157,9 +154,6 @@ Model=Set_F_s(Model,F_s);                                 %Update Model F_s
 Force=Get_Force(F_ex);
 Model.Force=Force;
 
-if Model.Analysis_Status.Analyzed==0
-Model.Analysis_Status.Analyzed=1;
-end
 if exist('e_F_iter','var'); Model.Analysis_Status.e_F=e_F_iter(I); end
 if exist('e_U_iter','var'); Model.Analysis_Status.e_U=e_U_iter(I); end   
 Model.Analysis_Status.Internal_Force=F_i;
