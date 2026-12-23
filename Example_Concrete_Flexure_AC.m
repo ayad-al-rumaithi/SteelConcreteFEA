@@ -16,39 +16,26 @@ y=[0 L];
 dx=B/nx;
 dz=H/nz;
 
-[xx, yy]=meshgrid([-B/2:dx:B/2],[-H/2:dz:H/2]);
-xxx=xx(:);
-yyy=yy(:);
-Nodes=[xxx yyy];
+[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
 
-Triangles=delaunay(Nodes(:,1),Nodes(:,2));
-[Triangles, I1]=sort(Triangles,2);
-[junk, I2]=sort(Triangles(:,1));
-Triangles=Triangles(I2,:);
-I1=I1(I2,:);
-
-for i=1:1:size(Triangles,1)
-    Triangles(i,:)=Triangles(i,I1(i,:));
-end
-
-[Nodes3D,Prisms] = Mesh2D_to_Mesh3D(Nodes,Triangles,y(1):t:y(2));
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):t:y(2));
 junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
 
 % Create notch
 c=0;
-for i=1:1:size(Prisms,1)
+for i=1:1:size(Bricks,1)
     xc=0; yc=0; zc=0;
-    for j=1:1:6
-        xc=xc+Nodes3D(Prisms(i,j),1)/6;
-        yc=yc+Nodes3D(Prisms(i,j),2)/6;
-        zc=zc+Nodes3D(Prisms(i,j),3)/6;
+    for j=1:1:8
+        xc=xc+Nodes3D(Bricks(i,j),1)/8;
+        yc=yc+Nodes3D(Bricks(i,j),2)/8;
+        zc=zc+Nodes3D(Bricks(i,j),3)/8;
     end
     if zc<0 && yc>40/81*L && yc<41/81*L
         c=c+1;
         II(c)=i;
     end
 end
-Prisms(II,:)=[];
+Bricks(II,:)=[];
 
 Material=cell(1,1);
 Material{1}.Name='Concrete';                   % Material name
@@ -160,12 +147,12 @@ for i=1:1:size(Nodes3D,1)
     Model.Node{i}.DOFz=3*i;
 end
 
-Model.Element=cell(1,size(Prisms,1));
-for i=1:1:size(Prisms,1)
-    Model.Element{i}.Nodes=Prisms(i,:);
+Model.Element=cell(1,size(Bricks,1));
+for i=1:1:size(Bricks,1)
+    Model.Element{i}.Nodes=Bricks(i,:);
 
-    Model.Element{i}.Type='wdg6';        % Element type
-    Model.Element{i}.No_Int_Points=6;    % Number of integration points
+    Model.Element{i}.Type='brick8';      % Element type
+    Model.Element{i}.No_Int_Points=8;    % Number of integration points
     Model.Element{i}.Material=1;         % Material index
 end
 

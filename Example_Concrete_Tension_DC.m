@@ -14,22 +14,9 @@ z=[0 L];
 dx=B/nx;
 dy=H/ny;
 
-[xx, yy]=meshgrid([-B/2:dx:B/2],[-H/2:dy:H/2]);
-xxx=xx(:);
-yyy=yy(:);
-Nodes=[xxx yyy];
+[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
 
-Triangles=delaunay(Nodes(:,1),Nodes(:,2));
-[Triangles, I1]=sort(Triangles,2);
-[junk, I2]=sort(Triangles(:,1));
-Triangles=Triangles(I2,:);
-I1=I1(I2,:);
-
-for i=1:1:size(Triangles,1)
-    Triangles(i,:)=Triangles(i,I1(i,:));
-end
-
-[Nodes3D,Prisms] = Mesh2D_to_Mesh3D(Nodes,Triangles,z(1):t:z(2));
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):t:z(2));
 
 % Geometric imperfection to promote crack localization
 I=abs(Nodes3D(:,3)-mean(z))<=t/2+1e-8;
@@ -145,12 +132,12 @@ for i=1:1:size(Nodes3D,1)
     Model.Node{i}.DOFz=3*i;
 end
 
-Model.Element=cell(1,size(Prisms,1));
-for i=1:1:size(Prisms,1)
-    Model.Element{i}.Nodes=Prisms(i,:);
+Model.Element=cell(1,size(Bricks,1));
+for i=1:1:size(Bricks,1)
+    Model.Element{i}.Nodes=Bricks(i,:);
 
-    Model.Element{i}.Type='wdg6';        % Element type
-    Model.Element{i}.No_Int_Points=6;    % Number of integration points
+    Model.Element{i}.Type='brick8';      % Element type
+    Model.Element{i}.No_Int_Points=8;    % Number of integration points
     Model.Element{i}.Material=1;         % Material index
 end
 
