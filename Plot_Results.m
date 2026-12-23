@@ -165,21 +165,21 @@ for i=1:1:length(Groups)
         else
             ResultL= Result(I);
             cmap = colormap;
-            if max(Result)==min(Result)
+            Rmin=min(Result);
+            Rmax=max(Result);
+            if Rmax==Rmin
                 Color_Index=round((size(cmap,1)+1)/2)*ones(size(ResultL));
+                Color_Limits=[Rmin-1,Rmax+1];
             else
                 Color_Index=round(1+(size(cmap,1)-1)* ...
-                    (ResultL-min(Result))/(max(Result)-min(Result)));
+                    (ResultL-Rmin)/(Rmax-Rmin));
+                Color_Limits=[Rmin,Rmax];
             end
             for j = 1:j_Lines
                 line(X(Lines(j,:)),Y(Lines(j,:)),Z(Lines(j,:)),'color',cmap(Color_Index(j),:),'LineWidth',1);
             end
             colorbar
-            if max(Result)==min(Result)
-                caxis([Result(1)-1,Result(1)+1]);
-            else
-                caxis([min(Result),max(Result)]);
-            end
+            caxis(Color_Limits);
         end
     otherwise
         error('Plot_Results:UnsupportedPlotStyle','Unsupported plot style: %s.',Definition.Plot_Style);

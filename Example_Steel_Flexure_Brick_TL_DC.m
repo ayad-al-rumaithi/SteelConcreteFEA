@@ -118,6 +118,9 @@ Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 
 % Plot Results
 %----------------------------
+Plot_Results(Job{end}.Model,Mag_Factor,2,1);
+title('Green-Lagrange Strain E_{yy}');
+
 Plot_Results(Job{end}.Model,Mag_Factor,8,1);
 title('Second Piola-Kirchhoff Stress S_{yy} (MPa)');
 

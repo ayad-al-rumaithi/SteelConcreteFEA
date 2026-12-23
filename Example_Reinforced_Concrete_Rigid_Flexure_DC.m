@@ -196,16 +196,31 @@ Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 
 % Plot Results
 %----------------------------
+Plot_Results(Job{end}.Model,Mag_Factor,0,[1 2]);
+title('Concrete and Reinforcement');
+
+Plot_Results(Job{end}.Model,Mag_Factor,2,1);
+title('Normal Strain \epsilon_{yy}');
+
+Plot_Results(Job{end}.Model,Mag_Factor,1,2);
+title('Axial Strain');
+
 Plot_Results(Job{end}.Model,Mag_Factor,8,1);
 title('Normal Stress \sigma_{yy} (MPa)');
 
 Plot_Results(Job{end}.Model,Mag_Factor,7,2);
 title('Axial Stress (MPa)');
 
-Plot_Results(Job{end}.Model,Mag_Factor,18,[1 2]);
+Plot_Results(Job{end}.Model,Mag_Factor,13,1);
+title('Concrete Plastic Internal Variable');
+
+Plot_Results(Job{end}.Model,Mag_Factor,13,2);
+title('Reinforcement Plastic Internal Variable');
+
+Plot_Results(Job{end}.Model,Mag_Factor,18,1);
 title('Tensile Damage');
 
-Plot_Results(Job{end}.Model,Mag_Factor,19,[1 2]);
+Plot_Results(Job{end}.Model,Mag_Factor,19,1);
 title('Compressive Damage');
 
 Load=zeros(1,length(Job));

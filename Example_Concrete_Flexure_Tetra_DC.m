@@ -190,8 +190,14 @@ Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 
 % Plot Results
 %----------------------------
+Plot_Results(Job{end}.Model,Mag_Factor,2,1);
+title('Normal Strain \epsilon_{yy}');
+
 Plot_Results(Job{end}.Model,Mag_Factor,8,1);
 title('Normal Stress \sigma_{yy} (MPa)');
+
+Plot_Results(Job{end}.Model,Mag_Factor,13,1);
+title('Plastic Internal Variable');
 
 Plot_Results(Job{end}.Model,Mag_Factor,18,1);
 title('Tensile Damage');
