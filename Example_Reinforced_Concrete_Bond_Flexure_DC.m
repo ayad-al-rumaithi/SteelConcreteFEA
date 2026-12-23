@@ -1,50 +1,51 @@
 clear all; clc; close all;
 
-%Input
-%------------
-B=50;    %Width
-H=200;   %Height
-nx=2; 
-nz=8; 
-L=2000;  %Length
-t=L/81;
+% Input
+%----------------------------
+B=50;      % Width
+H=200;     % Height
+nx=2;      % Segments in x-direction
+nz=8;      % Segments in z-direction
+L=2000;    % Length
+t=L/81;    % Longitudinal element length
 
 y=[0 L];
 
 dx=B/nx;
 dz=H/nz;
 
-[Nodes, Rectangles]=Rectangles_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
+[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
 
 [Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):t:y(2));
-junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:); %swap y with z
+junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
 
-Material{1}.Name='Concrete';
-Material{1}.E=30000;                  %Modulus of elasticity of concrete
-Material{1}.v=0.2;                    %Poisson ratio of concrete
-Material{1}.Type='Damage Plasticity Model';
+Material=cell(1,4);
+Material{1}.Name='Concrete';                   % Material name
+Material{1}.Type='Damage Plasticity Model';    % Constitutive model
+Material{1}.E=30000;                           % Elastic modulus
+Material{1}.v=0.2;                             % Poisson's ratio
 
-%Plasticity parameters
-Material{1}.psi=35;
-Material{1}.ecc=0.1;
-Material{1}.Kc=2/3;
-Material{1}.rb0_rc0=1.16;
+% Plasticity parameters
+Material{1}.psi=35;          % Dilation angle (degrees)
+Material{1}.ecc=0.1;         % Flow-potential eccentricity
+Material{1}.Kc=2/3;          % Tensile/compressive meridian stress ratio
+Material{1}.rb0_rc0=1.16;    % Biaxial/uniaxial compressive strength ratio
 
-%Tensile stress versus cracking displacement
+% Cracking displacement and tensile stress
 Material{1}.Tension_Stress_Displacement=[
     3*0           3.33000
     3*0.03723724  0.66600
     3*0.18544157  0.00333
 ];
 
-%Tensile damage versus cracking displacement
+% Cracking displacement and tensile damage
 Material{1}.Tension_Damage_Displacement=[
     3*0           0
     3*0.03723724  0.60
     3*0.18544157  0.99
 ];
 
-%Compressive stress versus inelastic strain
+% Compressive inelastic strain and stress
 Material{1}.Compression_Stress=[
     0           11.600
     0.000100    17.400
@@ -59,7 +60,7 @@ Material{1}.Compression_Stress=[
     0.010000     0.290
 ];
 
-%Compressive damage versus inelastic strain
+% Compressive inelastic strain and damage
 Material{1}.Compression_Damage=[
     0           0
     0.000100    0
@@ -74,168 +75,162 @@ Material{1}.Compression_Damage=[
     0.010000    0.90
 ];
 
-Material{2}.Name='Reinforcement Steel';
-Material{2}.E=200000;                                         %Modulus of elasticity of concrete
-Material{2}.Yield_Stress=[0    400;
-                           0.2 440];
-Material{2}.Type='Elastic Plastic Model 1D';
+Material{2}.Name='Reinforcement Steel';         % Material name
+Material{2}.Type='Elastic Plastic Model 1D';    % Constitutive model
+Material{2}.E=200000;                           % Elastic modulus
+% Accumulated plastic strain and yield stress
+Material{2}.Yield_Stress=[
+    0    400;
+    0.2  440];
 
-Material{3}.Name='Bond';
-Material{3}.Traction=[0 0;1 4000;8 0];
-Material{3}.Type='Traction Separation Model 1D';
+Material{3}.Name='Bond';                            % Material name
+Material{3}.Type='Traction Separation Model 1D';    % Constitutive model
+Material{3}.Traction=[0 0;1 4000;8 0];              % Absolute separation and traction magnitude
 
-Material{4}.Name='Stiff Spring';
-Material{4}.E=100000000;
-Material{4}.Type='Elastic Model 1D';
+Material{4}.Name='Stiff Spring';        % Material name
+Material{4}.Type='Elastic Model 1D';    % Constitutive model
+Material{4}.E=100000000;                % Spring stiffness
 
-Analysis_Options.Iteration_Method='Newton-Raphson';            %Iteration Method
-Analysis_Options.Max_Iterations=10;                            %Solver max number of iterations
-Analysis_Options.Force_Tolerance=100;                          %Force Tolerance 
-Analysis_Options.Disp_Tolerance=0;                             %Displacement Tolerance
-Analysis_Options.Diverge_Tolerance=20;                         %Divergence Tolerance
-Analysis_Options.Line_Search_Used=1;                           %Is Line Search Used
-Analysis_Options.Line_Search_In_Iter_0=0;                      %Is Line Search Used in Predictor Iteration 
-Analysis_Options.Tolerance_Relative=0;                         %Is Tolerance Relative or Absolute
+Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
+Analysis_Options.Max_Iterations=10;                    % Maximum iterations
+Analysis_Options.Force_Tolerance=100;                  % Force tolerance
+Analysis_Options.Disp_Tolerance=0;                     % Displacement tolerance
+Analysis_Options.Diverge_Tolerance=20;                 % Maximum consecutive residual increases
+Analysis_Options.Line_Search_Used=1;                   % Enable line search
+Analysis_Options.Line_Search_In_Iter_0=0;              % Line search in predictor iteration
+Analysis_Options.Tolerance_Relative=0;                 % 1: relative; 0: absolute
 
-Analysis_Options.Line_Search_Options.x_min=0.01;               %Line Search Minimium eta               
-Analysis_Options.Line_Search_Options.x_max=10;                 %Line Search Maximium eta
-Analysis_Options.Line_Search_Options.beta=0.8;                 %Line Search Tolerance
-Analysis_Options.Line_Search_Options.Max_Iter=10;              %Line Seach Max Number of Iterations  
+Analysis_Options.Line_Search_Options.x_min=0.01;     % Minimum line-search factor
+Analysis_Options.Line_Search_Options.x_max=10;       % Maximum line-search factor
+Analysis_Options.Line_Search_Options.beta=0.8;       % Line-search convergence tolerance
+Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search iterations
 
-Max_Step_Divisions=3;                                          %Max Number of step divisions
+Max_Step_Divisions=3;    % Maximum step divisions
 
-Mag_Factor=10;                                                 %Magnification factor
+Mag_Factor=10;    % Deformation magnification factor
 
-%Right hinge Constraints
+% Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
 M1=length(DOFy1);
 for i=1:1:M1
-Constraint{3*i-2}.DOF=DOFx1(i);     Constraint{3*i-2}.U=0;
-Constraint{3*i-1}.DOF=DOFy1(i);     Constraint{3*i-1}.U=0;
-Constraint{3*i}.DOF=DOFz1(i);       Constraint{3*i}.U=0;
+    Constraint{3*i-2}.DOF=DOFx1(i);    Constraint{3*i-2}.U=0;
+    Constraint{3*i-1}.DOF=DOFy1(i);    Constraint{3*i-1}.U=0;
+    Constraint{3*i}.DOF=DOFz1(i);      Constraint{3*i}.U=0;
 end
 
-%Left roller Constraints
+% Left roller constraints
 [DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],y(1),-H/2);
 M2=length(DOFy2);
 for i=1:1:M2
-Constraint{3*M1+2*i-1}.DOF=DOFx2(i);   Constraint{3*M1+2*i-1}.U=0;
-Constraint{3*M1+2*i}.DOF=DOFz2(i);     Constraint{3*M1+2*i}.U=0;
+    Constraint{3*M1+2*i-1}.DOF=DOFx2(i);    Constraint{3*M1+2*i-1}.U=0;
+    Constraint{3*M1+2*i}.DOF=DOFz2(i);      Constraint{3*M1+2*i}.U=0;
 end
 
-%Midspan Constraints 1
+% First loading line: displacement constraints
 [DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,[],40/81*L,H/2);
 M3=length(DOFy3);
 for i=1:1:M3
-Constraint{3*M1+2*M2+i}.DOF=DOFz3(i);   Constraint{3*M1+2*M2+i}.U=0;
+    Constraint{3*M1+2*M2+i}.DOF=DOFz3(i);    Constraint{3*M1+2*M2+i}.U=0;
 end
 
-%Midspan Constraints 2
+% Second loading line: displacement constraints
 [DOFx4, DOFy4, DOFz4, Node4]=find_DOF_from_Nodes(Nodes3D,[],41/81*L,H/2);
 M4=length(DOFy4);
 for i=1:1:M4
-Constraint{3*M1+2*M2+M3+i}.DOF=DOFz4(i);   Constraint{3*M1+2*M2+M3+i}.U=0;
+    Constraint{3*M1+2*M2+M3+i}.DOF=DOFz4(i);    Constraint{3*M1+2*M2+M3+i}.U=0;
 end
 
-%Reinforcement
+% Reinforcement
 [DOFx5, DOFy5, DOFz5, Node5]=find_DOF_from_Nodes(Nodes3D,0,[],-H/2+dz);
 Nodes3D=[Nodes3D ; Nodes3D(Node5,:)];
 LNodes3D=length(Nodes3D);
 Nbond=length(Node5);
-Node6=[LNodes3D-Nbond+1:LNodes3D]; 
+Node6=[LNodes3D-Nbond+1:LNodes3D];
 
-%Prepare Model variable for the solver
-%--------------------------------------
-
+% Model Definition
+%----------------------------
+Model.Node=cell(1,LNodes3D);
 for i=1:1:LNodes3D
-    
-Model.Node{i}.x=Nodes3D(i,1);
-Model.Node{i}.y=Nodes3D(i,2);
-Model.Node{i}.z=Nodes3D(i,3);
+    Model.Node{i}.x=Nodes3D(i,1);
+    Model.Node{i}.y=Nodes3D(i,2);
+    Model.Node{i}.z=Nodes3D(i,3);
 
-Model.Node{i}.DOFx=3*i-2;
-Model.Node{i}.DOFy=3*i-1;
-Model.Node{i}.DOFz=3*i;
-
+    Model.Node{i}.DOFx=3*i-2;
+    Model.Node{i}.DOFy=3*i-1;
+    Model.Node{i}.DOFz=3*i;
 end
 
-%Concrete elements
+% Concrete elements
 Nbricks=size(Bricks,1);
+Model.Element=cell(1,Nbricks+length(Node6)-1+3*Nbond);
 for i=1:1:Nbricks
-    
-Model.Element{i}.Nodes=Bricks(i,:);
+    Model.Element{i}.Nodes=Bricks(i,:);
 
-Model.Element{i}.Type='brick8';
-Model.Element{i}.No_Int_Points=8;
-Model.Element{i}.Material=1;
-
+    Model.Element{i}.Type='brick8';      % Element type
+    Model.Element{i}.No_Int_Points=8;    % Number of integration points
+    Model.Element{i}.Material=1;         % Material index
 end
 
-%Steel reinforcement elements
+% Steel reinforcement elements
 Nsteel=length(Node6)-1;
 for i=1:1:Nsteel
- 
-Model.Element{Nbricks+i}.Nodes=Node6([i i+1]);
+    Model.Element{Nbricks+i}.Nodes=Node6([i i+1]);
 
-Model.Element{Nbricks+i}.Type='truss2';
-Model.Element{Nbricks+i}.No_Int_Points=1;
-Model.Element{Nbricks+i}.Material=2;
-Model.Element{Nbricks+i}.A=78.5; %section area
+    Model.Element{Nbricks+i}.Type='truss2';      % Element type
+    Model.Element{Nbricks+i}.No_Int_Points=1;    % Number of integration points
+    Model.Element{Nbricks+i}.Material=2;         % Material index
+    Model.Element{Nbricks+i}.A=78.5;             % Cross-sectional area
 end
 
-%Bond and Stiff Spring elements
+% Bond and transverse spring elements
 for i=1:1:Nbond
-
-%Bond    
-Model.Element{Nbricks+Nsteel+3*i-2}.Nodes=[Node5(i) Node6(i)];
-Model.Element{Nbricks+Nsteel+3*i-2}.Type='spring2';
-Model.Element{Nbricks+Nsteel+3*i-2}.No_Int_Points=1;
-Model.Element{Nbricks+Nsteel+3*i-2}.Material=3;
-Model.Element{Nbricks+Nsteel+3*i-2}.Direction=[0 1 0]; 
-%Stiff Spring 
-Model.Element{Nbricks+Nsteel+3*i-1}.Nodes=[Node5(i) Node6(i)];
-Model.Element{Nbricks+Nsteel+3*i-1}.Type='spring2';
-Model.Element{Nbricks+Nsteel+3*i-1}.No_Int_Points=1;
-Model.Element{Nbricks+Nsteel+3*i-1}.Material=4;
-Model.Element{Nbricks+Nsteel+3*i-1}.Direction=[1 0 0];  
-%Stiff Spring
-Model.Element{Nbricks+Nsteel+3*i}.Nodes=[Node5(i) Node6(i)];
-Model.Element{Nbricks+Nsteel+3*i}.Type='spring2';
-Model.Element{Nbricks+Nsteel+3*i}.No_Int_Points=1;
-Model.Element{Nbricks+Nsteel+3*i}.Material=4;
-Model.Element{Nbricks+Nsteel+3*i}.Direction=[0 0 1];
-
+    % Longitudinal bond spring
+    Model.Element{Nbricks+Nsteel+3*i-2}.Nodes=[Node5(i) Node6(i)];
+    Model.Element{Nbricks+Nsteel+3*i-2}.Type='spring2';       % Element type
+    Model.Element{Nbricks+Nsteel+3*i-2}.No_Int_Points=1;      % Number of integration points
+    Model.Element{Nbricks+Nsteel+3*i-2}.Material=3;           % Material index
+    Model.Element{Nbricks+Nsteel+3*i-2}.Direction=[0 1 0];    % Spring direction (unit vector)
+    % Transverse spring
+    Model.Element{Nbricks+Nsteel+3*i-1}.Nodes=[Node5(i) Node6(i)];
+    Model.Element{Nbricks+Nsteel+3*i-1}.Type='spring2';       % Element type
+    Model.Element{Nbricks+Nsteel+3*i-1}.No_Int_Points=1;      % Number of integration points
+    Model.Element{Nbricks+Nsteel+3*i-1}.Material=4;           % Material index
+    Model.Element{Nbricks+Nsteel+3*i-1}.Direction=[1 0 0];    % Spring direction (unit vector)
+    % Transverse spring
+    Model.Element{Nbricks+Nsteel+3*i}.Nodes=[Node5(i) Node6(i)];
+    Model.Element{Nbricks+Nsteel+3*i}.Type='spring2';       % Element type
+    Model.Element{Nbricks+Nsteel+3*i}.No_Int_Points=1;      % Number of integration points
+    Model.Element{Nbricks+Nsteel+3*i}.Material=4;           % Material index
+    Model.Element{Nbricks+Nsteel+3*i}.Direction=[0 0 1];    % Spring direction (unit vector)
 end
 
 Model.Material=Material;
 Model.Constraint=Constraint;
 
+% Model Initialization
+%----------------------------
 Model=Model_Initialize(Model);
 
-%External Load
-%----------------------
-
+% Loading Steps
+%----------------------------
 U_s=zeros(3*M1+2*M2+M3+M4,1);
 
-Displacement=-0.01*[20:20:1000]; 
+Displacement=-0.01*[20:20:1000];    % Prescribed displacement history
 
+Loading_Steps=cell(1,length(Displacement));
 for i=1:1:length(Displacement)
+    U_s(3*M1+2*M2+1:1:3*M1+2*M2+M3+M4)=Displacement(i);
 
-U_s(3*M1+2*M2+1:1:3*M1+2*M2+M3+M4)=Displacement(i);     
-
-Loading_Steps{i}.Force=[];
-Loading_Steps{i}.U_s=U_s;
-
+    Loading_Steps{i}.Force=[];
+    Loading_Steps{i}.U_s=U_s;
 end
 
-%Solver
-%--------------
-
+% Solver
+%----------------------------
 Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions);
 
-%Plot Results
-%--------------
-
+% Plot Results
+%----------------------------
 Plot_Results(Job{end}.Model,Mag_Factor,8,1);
 title('Normal Stress \sigma_{yy} (MPa)');
 
@@ -248,20 +243,21 @@ title('Tensile Damage');
 Plot_Results(Job{end}.Model,Mag_Factor,19,[1 2]);
 title('Compressive Damage');
 
+Load=zeros(1,length(Job));
+Displacement=zeros(1,length(Job));
+Convergance=zeros(1,length(Job));
+e_F=zeros(1,length(Job));
 for i=1:1:length(Job)
-     
-Load(i)=0;
+    Load(i)=0;
 
-for j=1:1:M3+M4
-Load(i)=Load(i)+Job{i}.Model.Constraint{3*M1+2*M2+j}.F;
+    for j=1:1:M3+M4
+        Load(i)=Load(i)+Job{i}.Model.Constraint{3*M1+2*M2+j}.F;
+    end
+
+    Displacement(i)=Job{i}.Model.Constraint{3*M1+2*M2+1}.U;
+    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
+    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
 end
-
-Displacement(i)=Job{i}.Model.Constraint{3*M1+2*M2+1}.U;
-Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-e_F(i)=Job{i}.Model.Analysis_Status.e_F;
-    
-end
-
 
 figure;
 
