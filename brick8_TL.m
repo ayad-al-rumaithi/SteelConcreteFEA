@@ -29,6 +29,9 @@ J=[x'*d_N_r y'*d_N_r z'*d_N_r;...
    x'*d_N_t y'*d_N_t z'*d_N_t];
    
 J_det=det(J);
+if ~isreal(J_det) || ~isfinite(J_det) || J_det<=0
+    error('brick8_TL:InvalidJacobian','Jacobian determinant must be positive and finite.');
+end
 
 d_N_x=zeros(8,1);
 d_N_y=zeros(8,1);

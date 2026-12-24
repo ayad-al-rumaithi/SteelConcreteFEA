@@ -10,6 +10,7 @@ N_Int=Element.No_Int_Points;
 [r,s,t,w]=Integration_Rule(N_Int,Element.Type);
 
 % Allocate and evaluate shape-function matrices by category.
+% Kinematics validates geometry before inversion or division.
 Integration_Points=Element.Integration_Points;
 UU=reshape(U',size(U,1)*size(U,2),1);
 NUU=length(UU);
@@ -37,10 +38,6 @@ case 'Spring'
     for i=1:1:N_Int
         [J_det(i), B{i}]=Kinematics(V,Direction,r(i));
     end
-end
-%--------------------------------------------------------------------------
-for i=1:1:N_Int                             %Check Jacobian
-if J_det(i)<0; error('Negative Jacobian'); end
 end
 %--------------------------------------------------------------------------
 % Element integration by category.

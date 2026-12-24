@@ -13,12 +13,15 @@ y=V(:,2);
 z=V(:,3);
 
 le=sqrt((x(2)-x(1))^2+(y(2)-y(1))^2+(z(2)-z(1))^2);
+J=le/2;
+J_det=J;
+if ~isreal(J_det) || ~isfinite(J_det) || J_det<=0
+    error('truss2:InvalidLength','Truss length and Jacobian must be positive and finite.');
+end
+
 l=(x(2)-x(1))/le;
 m=(y(2)-y(1))/le;
 n=(z(2)-z(1))/le;
-
-J=le/2;
-J_det=J;
 
 B1=[-1/2 1/2]/J;
 
