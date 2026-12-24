@@ -6,7 +6,6 @@ disp(' ');
 
 
 Div=zeros(length(Loading_Steps),1);          %Number of divisons applied to each loading step
-NDOF=Model.NDOF;
 
 step=1;
 
@@ -35,7 +34,7 @@ if Model1.Analysis_Status.Convergance==0 && Div(step)<Max_Step_Divisions
 disp('********Loading step will be divided into two');
 disp(' ');
 
-[Loading_Steps, Div]=Divide(NDOF,Loading_Steps,step,Div);   %Divide Step into two
+[Loading_Steps, Div]=Divide(Model,Loading_Steps,step,Div);   %Divide Step into two
 
 else
 
@@ -52,30 +51,19 @@ end
 
 
 
-function [Loading_Steps, Div]=Divide(NDOF,Loading_Steps,step,Div)
+function [Loading_Steps, Div]=Divide(Model,Loading_Steps,step,Div)
 
-F1=zeros(NDOF,1);  
-if step>1
-for i=1:1:length(Loading_Steps{step-1}.Force)
-    F1(Loading_Steps{step-1}.Force{i}.DOF)=Loading_Steps{step-1}.Force{i}.Magnitude;
-end
-end
+% Interpolate from the last accepted model, not the rejected trial.
+F1=Get_F_ex(Model.Force,Model.NDOF);
+F2=Get_F_ex(Loading_Steps{step}.Force,Model.NDOF);
+Force_new=Get_Force((F1+F2)/2);
 
-F2=zeros(NDOF,1);                          
-for i=1:1:length(Loading_Steps{step}.Force)
-    F2(Loading_Steps{step}.Force{i}.DOF)=Loading_Steps{step}.Force{i}.Magnitude;
-end
-
-F=(F1+F2)/2;
-
-Force_new=Get_Force(F);
-
-%----------------------------------------------
-
-if step>1
-U_s_new=(Loading_Steps{step-1}.U_s+Loading_Steps{step}.U_s)/2;
+% Empty prescribed displacement retains the current constraint displacement.
+U_s=Loading_Steps{step}.U_s;
+if isempty(U_s)
+    U_s_new=U_s;
 else
-U_s_new=Loading_Steps{step}.U_s/2;  
+    U_s_new=(Get_U_s(Model)+U_s)/2;
 end
 
 %--------------------------
