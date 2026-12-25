@@ -27,6 +27,8 @@ if length(unique(DOFs))~=Model.NDOF
     error('Model_Initialize:DuplicateDOF','Node DOFs must be unique.');
 end
 
+Check_Constraints(Model);
+
 for i=1:1:length(Model.Element)
     Element=Model.Element{i};
     m=Element.Material;
@@ -78,6 +80,40 @@ for i=1:1:length(Collection)
         error('Model_Initialize:InvalidNumbering',...
               'Model.%s has an empty or invalid entry at index %d.',Name,i);
     end
+end
+end
+
+function Check_Constraints(Model)
+if ~isfield(Model,'Constraint')
+    error('Model_Initialize:InvalidConstraints','Model.Constraint is missing.');
+end
+Constraint=Model.Constraint;
+if isempty(Constraint) && (iscell(Constraint) || (isnumeric(Constraint) && isreal(Constraint))) && ...
+   (isvector(Constraint) || isequal(size(Constraint),[0 0]))
+    return
+end
+if ~iscell(Constraint) || ~isvector(Constraint)
+    error('Model_Initialize:InvalidConstraints','Model.Constraint must be a cell vector or empty.');
+end
+
+DOFs=zeros(length(Constraint),1);
+for i=1:1:length(Constraint)
+    C=Constraint{i};
+    if ~isstruct(C) || ~isscalar(C) || ~all(isfield(C,{'DOF','U'}))
+        error('Model_Initialize:InvalidConstraint','Constraint %d must contain DOF and U.',i);
+    end
+    if ~Is_Finite_Scalar(C.DOF) || C.DOF~=fix(C.DOF) || C.DOF<1 || C.DOF>Model.NDOF
+        error('Model_Initialize:InvalidConstraintDOF',...
+              'DOF of constraint %d must be an integer from 1 to %d.',i,Model.NDOF);
+    end
+    if ~Is_Finite_Scalar(C.U) || C.U~=0
+        error('Model_Initialize:InvalidConstraintDisplacement',...
+              'Initial displacement of constraint %d must be zero. Apply nonzero displacements in loading steps.',i);
+    end
+    DOFs(i)=C.DOF;
+end
+if length(unique(DOFs))~=length(DOFs)
+    error('Model_Initialize:DuplicateConstraintDOF','Constraint DOFs must be unique.');
 end
 end
 

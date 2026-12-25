@@ -1,5 +1,15 @@
 function Job=Run_Job(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions)
 
+if ~iscell(Loading_Steps) || ~isvector(Loading_Steps) || isempty(Loading_Steps)
+    error('Run_Job:InvalidLoadingSteps','Loading_Steps must be a nonempty cell vector.');
+end
+for i=1:1:length(Loading_Steps)
+    Step=Loading_Steps{i};
+    if ~isstruct(Step) || ~isscalar(Step) || ~all(isfield(Step,{'Force','U_s'}))
+        error('Run_Job:InvalidLoadingStep','Loading step %d must contain Force and U_s.',i);
+    end
+end
+
 disp('Run Job');
 disp('-------------');    
 disp(' ');    

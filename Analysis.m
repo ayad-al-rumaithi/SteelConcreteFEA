@@ -1,6 +1,18 @@
 function Model=Analysis(Model,Force,U_s,Analysis_Options)
 % Model must be initialized by Model_Initialize before its first analysis.
 
+% Empty U_s retains current constraint displacements.
+if ~isnumeric(U_s) || ~isreal(U_s) || any(~isfinite(U_s(:)))
+    error('Analysis:InvalidPrescribedDisplacement','U_s must contain real finite numeric values.');
+end
+if isempty(U_s)
+    if ~isvector(U_s) && ~isequal(size(U_s),[0 0])
+        error('Analysis:InvalidPrescribedDisplacement','U_s must be a column vector or empty.');
+    end
+elseif ~isequal(size(U_s),[length(Model.Constraint),1])
+    error('Analysis:InvalidPrescribedDisplacement',...
+          'U_s must be a column vector with one entry per constraint, or empty.');
+end
 
 disp('Analysis');
 disp('-----------------------');

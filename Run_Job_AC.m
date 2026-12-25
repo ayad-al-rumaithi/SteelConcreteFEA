@@ -1,5 +1,15 @@
 function Job=Run_Job_AC(Model,Loading_Steps,Analysis_Options,Max_Step_Divisions)
 
+if ~iscell(Loading_Steps) || ~isvector(Loading_Steps) || isempty(Loading_Steps)
+    error('Run_Job_AC:InvalidLoadingSteps','Loading_Steps must be a nonempty cell vector.');
+end
+for i=1:1:length(Loading_Steps)
+    Step=Loading_Steps{i};
+    if ~isstruct(Step) || ~isscalar(Step) || ~all(isfield(Step,{'Force_hat','Arc_Length'}))
+        error('Run_Job_AC:InvalidLoadingStep','Loading step %d must contain Force_hat and Arc_Length.',i);
+    end
+end
+
 disp('Run Job');
 disp('-------------');    
 disp(' ');    
