@@ -34,7 +34,7 @@ case 'Mohr Coulomb Model'
     Plot_History={'k'};
 case 'Elastic Model 1D'
     Constitutive_Model=@Elastic_Model_1D;
-    Preprocess=@Elastic_Preprocess;
+    Preprocess=@Elastic_1D_Preprocess;
     Initial_State=struct('e',0,'s',0);
     Plot_History={};
 case 'Elastic Plastic Model 1D'
@@ -60,8 +60,9 @@ Definition.Plot_History=Plot_History;
 end
 
 function Material_hat=Elastic_Preprocess(Material,l_eq)
-% Elastic models require no preprocessing.
 Material_hat=Material;
+validateattributes(Material.E,{'numeric'},{'scalar','real','finite','positive'});
+validateattributes(Material.v,{'numeric'},{'scalar','real','finite','>',-1,'<',0.5});
 end
 
 function Material_hat=Elastic_Plastic_Preprocess(Material,l_eq)
@@ -143,6 +144,11 @@ K=Material.E/(3*(1-2*Material.v));
 h_min=-2*K*sind(Material.psi)*tand(Material.phi);
 assert(all(h>=0 | h>h_min),'Mohr-Coulomb softening slopes must exceed -2*K*sin(psi)*tan(phi).');
 Material_hat.Cohesion=[H,[h;0]];
+end
+
+function Material_hat=Elastic_1D_Preprocess(Material,l_eq)
+Material_hat=Material;
+validateattributes(Material.E,{'numeric'},{'scalar','real','finite','positive'});
 end
 
 function Material_hat=Elastic_Plastic_1D_Preprocess(Material,l_eq)
