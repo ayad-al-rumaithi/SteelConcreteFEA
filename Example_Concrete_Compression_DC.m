@@ -4,19 +4,19 @@ clear all; clc; close all;
 %----------------------------
 B=200;    % Width
 H=200;    % Height
+L=200;    % Length
 nx=5;     % Segments in x-direction
 ny=5;     % Segments in y-direction
-L=200;    % Length
-t=40;     % Longitudinal element length
+nz=5;     % Segments in z-direction
 
 z=[0 L];
-
 dx=B/nx;
 dy=H/ny;
+dz=L/nz;
 
 [Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
 
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):t:z(2));
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
 
 Material=cell(1,1);
 Material{1}.Name='Concrete';                   % Material name

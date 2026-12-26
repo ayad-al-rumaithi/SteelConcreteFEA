@@ -9,11 +9,11 @@ Nt=8;           % Circumferential segments
 nz=26;          % Axial segments
 Ex=10;          % Extra elements at each end
 
-t=L/nz;    % Longitudinal element length
-z=[-Ex*t L+Ex*t];
+dz=L/nz;
+z=[-Ex*dz L+Ex*dz];
 R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
 [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
-[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):t:z(2));
+[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
 
 Material=cell(1,1);
 Material{1}.Name='Steel';                                   % Material name
@@ -50,24 +50,24 @@ Mag_Factor=1;    % Deformation magnification factor
 Constraint=cell(1,2*Nt+3);
 XX=zeros(1,Nt);
 for i=1:1:Nt
-    [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),L+(Ex-2)*t);
+    [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),L+(Ex-2)*dz);
     Constraint{i}.DOF=DOFz;    Constraint{i}.U=0;
     XX(i)=Nodes3D(Node,1);
 end
 
 % Lower ring axial constraints
 for i=1:1:Nt
-    [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),(-Ex+2)*t);
+    [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),(-Ex+2)*dz);
     Constraint{Nt+i}.DOF=DOFz;    Constraint{Nt+i}.U=0;
 end
 
 % Bottom horizontal constraints (x and y)
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,R,0,-Ex*t);
+[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,R,0,-Ex*dz);
 Constraint{2*Nt+1}.DOF=DOFx1;    Constraint{2*Nt+1}.U=0;
 Constraint{2*Nt+2}.DOF=DOFy1;    Constraint{2*Nt+2}.U=0;
 
 % Bottom horizontal constraint (y)
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,-R,0,-Ex*t);
+[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,-R,0,-Ex*dz);
 Constraint{2*Nt+3}.DOF=DOFy2;    Constraint{2*Nt+3}.U=0;
 
 % Model Definition
@@ -110,7 +110,7 @@ Model=Model_Initialize(Model);
 %----------------------------
 U_s=zeros(2*Nt+3,1);
 
-Displacement=[1:1:4 5:5:100 102:2:130]*(L+Ex*t)/1000;    % Prescribed displacement history
+Displacement=[1:1:4 5:5:100 102:2:130]*(L+Ex*dz)/1000;    % Prescribed displacement history
 
 Loading_Steps=cell(1,length(Displacement));
 for i=1:1:length(Displacement)

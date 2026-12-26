@@ -6,17 +6,17 @@ clear all; clc; close all;
 %----------------------------
 B=50;      % Width
 H=200;     % Height
-nx=2;      % Segments in x-direction
-nz=8;      % Segments in z-direction
 L=2000;    % Length
-t=L/81;    % Longitudinal element length
+nx=2;      % Segments in x-direction
+ny=81;     % Segments in y-direction
+nz=8;      % Segments in z-direction
 
 y=[0 L];
-
 dx=B/nx;
+dy=L/ny;
 dz=H/nz;
 
-[xn, yn, zn] = meshgrid(-B/2:dx:B/2,y(1):t:y(2),-H/2:dz:H/2);
+[xn, yn, zn] = meshgrid(-B/2:dx:B/2,y(1):dy:y(2),-H/2:dz:H/2);
 Nodes3D = [xn(:) yn(:) zn(:)];
 Tetrahedrons = delaunayn(Nodes3D);
 

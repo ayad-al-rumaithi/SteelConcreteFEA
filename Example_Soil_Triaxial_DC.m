@@ -9,11 +9,11 @@ Nt=16;           % Circumferential segments
 nz=8;            % Axial segments
 Pressure=0.1;    % Confining pressure (MPa)
 
-t=L/nz;    % Longitudinal element length
+dz=L/nz;
 z=[0 L];
 R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
 [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
-[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):t:z(2));
+[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
 
 Material=cell(1,1);
 Material{1}.Name='Soil';                              % Material name
@@ -111,7 +111,7 @@ for i=1:1:Nt
     n2=(Nr-1)*Nt+mod(i,Nt)+1;
     dx=Nodes(n2,1)-Nodes(n1,1);
     dy=Nodes(n2,2)-Nodes(n1,2);
-    F=-Pressure*t*[dy;-dx]/4;
+    F=-Pressure*dz*[dy;-dx]/4;
     for j=1:1:nz
         NN=[n1 n2]+(j-1)*NNode;
         NN=[NN NN+NNode];

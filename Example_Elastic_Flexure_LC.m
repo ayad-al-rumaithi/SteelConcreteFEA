@@ -4,19 +4,19 @@ clear all; clc; close all;
 %----------------------------
 B=200;     % Width
 H=200;     % Height
-nx=5;      % Segments in x-direction
-nz=5;      % Segments in z-direction
 L=2000;    % Length
-t=100;     % Longitudinal element length
+nx=5;      % Segments in x-direction
+ny=20;     % Segments in y-direction
+nz=5;      % Segments in z-direction
 
 y=[0 L];
-
 dx=B/nx;
+dy=L/ny;
 dz=H/nz;
 
 [Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
 
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):t:y(2));
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
 junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
 
 Material=cell(1,1);
