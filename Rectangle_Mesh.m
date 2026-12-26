@@ -1,4 +1,8 @@
 function [Nodes, Rectangles]=Rectangle_Mesh(xx,yy)
+
+Check_Coordinates(xx,'xx');
+Check_Coordinates(yy,'yy');
+
 Nx=length(xx);
 Ny=length(yy);
 
@@ -23,4 +27,20 @@ Rectangles(d,4)=Nx*j+i;
 end
 end
 
+end
+
+function Check_Coordinates(Coordinates,Name)
+% Retain empty and single-coordinate grids.
+if ~isnumeric(Coordinates) || ~isreal(Coordinates) || ...
+   ~(isvector(Coordinates) || isequal(size(Coordinates),[0 0])) || ...
+   any(~isfinite(Coordinates(:)))
+    error('Rectangle_Mesh:InvalidCoordinates',...
+          '%s must be a real finite numeric vector.',Name);
+end
+Coordinates=Coordinates(:);
+if ~(all(Coordinates(2:end)>Coordinates(1:end-1)) || ...
+     all(Coordinates(2:end)<Coordinates(1:end-1)))
+    error('Rectangle_Mesh:InvalidCoordinateOrder',...
+          '%s must be strictly increasing or decreasing.',Name);
+end
 end

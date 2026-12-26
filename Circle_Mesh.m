@@ -1,5 +1,17 @@
 function [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt)
 
+validateattributes(R,{'numeric'},{'scalar','real','finite','positive'},...
+    'Circle_Mesh','R');
+validateattributes(Nr,{'numeric'},{'scalar','real','finite','integer','>=',1},...
+    'Circle_Mesh','Nr');
+validateattributes(Nt,{'numeric'},{'scalar','real','finite','integer','>=',3},...
+    'Circle_Mesh','Nt');
+
+% Avoid integer arithmetic in the mesh coordinates and indices.
+if isinteger(R); R=double(R); end
+if isinteger(Nr); Nr=double(Nr); end
+if isinteger(Nt); Nt=double(Nt); end
+
 %Nodes
 %------------
 Nodes=zeros(Nr*Nt+1,2);
