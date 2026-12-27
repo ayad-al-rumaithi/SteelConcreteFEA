@@ -1,4 +1,17 @@
-clear all; clc; close all;
+% Steel Column in Compression
+%
+% 1. Dimensions: 50 x 50 mm cross-section; 2000 mm length.
+% 2. Mesh: Eight-node total Lagrangian brick elements (4 x 4 x 100 divisions); initial lateral
+%    imperfection of up to 2 mm.
+% 3. Materials: Steel (elastic-plastic model).
+% 4. Boundary conditions: Both end faces restrained laterally; bottom face fixed axially; top
+%    face axially prescribed.
+% 5. Loading: Top-face downward displacement up to 20 mm.
+% 6. Control method: Displacement control.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -52,6 +65,8 @@ A=1*(1-cos([0:nz]*2*pi/nz));    % Initial geometric imperfection profile
 A=reshape(repmat(A,(nx+1)*(ny+1),1),(nx+1)*(ny+1)*(nz+1),1);
 Nodes3D(:,1)=Nodes3D(:,1)+A;    % Geometric imperfection
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Top hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],[],L);
 M1=length(DOFy1);

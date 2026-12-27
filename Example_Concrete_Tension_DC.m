@@ -1,4 +1,17 @@
-clear all; clc; close all;
+% Concrete Tension Test
+%
+% 1. Dimensions: 200 x 200 x 200 mm cube.
+% 2. Mesh: Eight-node brick elements (5 x 5 x 5 divisions); 5% reduction in transverse
+%    dimensions near mid-height.
+% 3. Materials: Concrete (damage plasticity model).
+% 4. Boundary conditions: Bottom face fixed axially; top face axially prescribed; minimal
+%    lateral restraints at the bottom.
+% 5. Loading: Top-face upward displacement up to 0.15 mm.
+% 6. Control method: Displacement control.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -100,6 +113,8 @@ dz=L/nz;
 I=abs(Nodes3D(:,3)-mean(z))<=dz/2+1e-8;
 Nodes3D(I,1:2)=0.95*Nodes3D(I,1:2);
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Top axial constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],[],z(2));
 M1=length(DOFy1);

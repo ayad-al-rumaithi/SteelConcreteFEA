@@ -1,4 +1,18 @@
-clear all; clc; close all;
+% Steel Tension Test with Ductile Damage
+%
+% 1. Dimensions: Cylindrical specimen; area-equivalent diameter 12 mm; nominal length 260 mm
+%    with 100 mm extensions at both ends.
+% 2. Mesh: Eight-node bricks and six-node wedges; 2 radial, 8 circumferential and 26 nominal
+%    axial divisions, plus 10 at each end.
+% 3. Materials: Steel (elastic-plastic ductile damage model).
+% 4. Boundary conditions: Lower ring fixed axially; upper ring axially prescribed; minimal
+%    lateral restraints at the bottom.
+% 5. Loading: Upper-ring upward displacement up to 46.8 mm.
+% 6. Control method: Displacement control.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -50,6 +64,8 @@ R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equiva
 [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
 [Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Upper ring axial constraints
 Constraint=cell(1,2*Nt+3);
 XX=zeros(1,Nt);

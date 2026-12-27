@@ -1,4 +1,16 @@
-clear all; clc; close all;
+% Reinforced Concrete Beam with Perfect Bond
+%
+% 1. Dimensions: 50 x 200 mm cross-section; 2000 mm length; one reinforcement bar (78.5 mm^2).
+% 2. Mesh: Eight-node concrete bricks (2 x 81 x 8 divisions) and two-node reinforcement trusses
+%    sharing concrete nodes.
+% 3. Materials: Concrete (damage plasticity) and steel (1D elastic-plastic).
+% 4. Boundary conditions: Right hinge and left roller along the bottom support lines.
+% 5. Loading: Equal downward displacements along two lines adjacent to midspan, up to 10 mm.
+% 6. Control method: Displacement control.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -105,6 +117,8 @@ dz=H/nz;
 [Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
 junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
 M1=length(DOFy1);

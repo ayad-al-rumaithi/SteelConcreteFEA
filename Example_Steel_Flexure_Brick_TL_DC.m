@@ -1,4 +1,15 @@
-clear all; clc; close all;
+% Slender Steel Beam in Flexure
+%
+% 1. Dimensions: 50 x 50 mm cross-section; 2000 mm length.
+% 2. Mesh: Eight-node total Lagrangian brick elements (5 x 80 x 5 divisions).
+% 3. Materials: Steel (elastic-plastic model).
+% 4. Boundary conditions: Right hinge and left roller along the bottom support lines.
+% 5. Loading: Downward midspan line displacement up to 150 mm.
+% 6. Control method: Displacement control.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -49,6 +60,8 @@ dz=H/nz;
 [Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
 junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
 M1=length(DOFy1);

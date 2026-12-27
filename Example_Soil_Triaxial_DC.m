@@ -1,4 +1,19 @@
-clear all; clc; close all;
+% Soil Triaxial Compression Test
+%
+% 1. Dimensions: Cylindrical specimen; area-equivalent diameter 50 mm; length 100 mm.
+% 2. Mesh: Eight-node bricks and six-node wedges; 2 radial, 16 circumferential and 8 axial
+%    divisions.
+% 3. Materials: Soil (Mohr-Coulomb model).
+% 4. Boundary conditions: Bottom face fixed axially; top face axially prescribed; minimal
+%    lateral restraints at the bottom.
+% 5. Loading: Isotropic confinement to 0.1 MPa using lateral pressure and prescribed axial
+%    shortening, followed by an additional axial shortening of up to 3 mm at constant lateral
+%    pressure.
+% 6. Control method: Displacement control with applied lateral pressure.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -47,6 +62,8 @@ R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equiva
 [Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
 [Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Top axial constraints
 [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,[],[],L);
 M1=length(DOFz);

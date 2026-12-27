@@ -1,4 +1,15 @@
-clear all; clc; close all;
+% Elastic Beam in Flexure
+%
+% 1. Dimensions: 200 x 200 mm cross-section; 2000 mm length.
+% 2. Mesh: Eight-node brick elements (5 x 20 x 5 divisions).
+% 3. Materials: Linear elastic material (elastic model).
+% 4. Boundary conditions: Right hinge and left roller along the bottom support lines.
+% 5. Loading: Downward midspan line load up to 2000 kN.
+% 6. Control method: Load control.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -47,6 +58,8 @@ dz=H/nz;
 [Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
 junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
 M1=length(DOFy1);

@@ -1,6 +1,15 @@
-clear all; clc; close all;
+% Notched Concrete Beam in Flexure
+%
+% 1. Dimensions: 50 x 200 mm cross-section; 2000 mm length; bottom notch at midspan.
+% 2. Mesh: Six-node wedge elements; grid divisions 2 x 81 x 8 in x, y and z.
+% 3. Materials: Concrete (damage plasticity model).
+% 4. Boundary conditions: Right hinge and left roller along the bottom support lines.
+% 5. Loading: Equal downward displacements along two lines adjacent to midspan, up to 1.2 mm.
+% 6. Control method: Displacement control.
+%
+% Units: N, mm, MPa.
 
-% Pettersson's beam
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -128,6 +137,8 @@ for i=1:1:size(Prisms,1)
 end
 Prisms(II,:)=[];
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
 M1=length(DOFy1);

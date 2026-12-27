@@ -1,4 +1,16 @@
-clear all; clc; close all;
+% Concrete Compression Test
+%
+% 1. Dimensions: 200 x 200 x 200 mm cube.
+% 2. Mesh: Eight-node brick elements (5 x 5 x 5 divisions).
+% 3. Materials: Concrete (damage plasticity model).
+% 4. Boundary conditions: Bottom face fixed axially; top face axially prescribed; minimal
+%    lateral restraints at the bottom.
+% 5. Loading: Top-face downward displacement up to 2 mm.
+% 6. Control method: Displacement control.
+%
+% Units: N, mm, MPa.
+
+clearvars; clc; close all;
 
 % Input
 %----------------------------
@@ -96,6 +108,8 @@ dz=L/nz;
 
 [Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
 
+% Boundary Conditions and Node Selection
+%----------------------------
 % Top axial constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],[],z(2));
 M1=length(DOFy1);
