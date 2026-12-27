@@ -9,16 +9,6 @@ nx=5;      % Segments in x-direction
 ny=20;     % Segments in y-direction
 nz=5;      % Segments in z-direction
 
-y=[0 L];
-dx=B/nx;
-dy=L/ny;
-dz=H/nz;
-
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
-
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
-junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
-
 Material=cell(1,1);
 Material{1}.Name='Steel';                    % Material name
 Material{1}.Type='Elastic Plastic Model';    % Constitutive model
@@ -26,6 +16,8 @@ Material{1}.E=200000;                        % Elastic modulus
 Material{1}.v=0.3;                           % Poisson's ratio
 % Equivalent plastic strain and yield stress
 Material{1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
+
+Displacement=-[5:5:25];    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=50;                    % Maximum iterations
@@ -44,6 +36,18 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search itera
 Max_Step_Divisions=3;    % Maximum step divisions
 
 Mag_Factor=1;    % Deformation magnification factor
+
+% Mesh Generation
+%----------------------------
+y=[0 L];
+dx=B/nx;
+dy=L/ny;
+dz=H/nz;
+
+[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
+
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
+junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
 
 % Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
@@ -101,8 +105,6 @@ Model=Model_Initialize(Model);
 % Loading Steps
 %----------------------------
 U_s=zeros(3*M1+2*M2+M3,1);
-
-Displacement=-[5:5:25];    % Prescribed displacement history
 
 Loading_Steps=cell(1,length(Displacement));
 for i=1:1:length(Displacement)

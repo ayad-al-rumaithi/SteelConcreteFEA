@@ -9,24 +9,13 @@ nx=4;      % Segments in x-direction
 ny=4;      % Segments in y-direction
 nz=100;    % Segments in z-direction
 
-z=[0 L];
-dx=B/nx;
-dy=H/ny;
-dz=L/nz;
-
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
-
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
-
-A=1*(1-cos([0:nz]*2*pi/nz));    % Initial geometric imperfection profile
-A=reshape(repmat(A,(nx+1)*(ny+1),1),(nx+1)*(ny+1)*(nz+1),1);
-Nodes3D(:,1)=Nodes3D(:,1)+A;    % Geometric imperfection
-
 Material=cell(1,1);
 Material{1}.Name='Elastic';          % Material name
 Material{1}.Type='Elastic Model';    % Constitutive model
 Material{1}.E=200000;                % Elastic modulus
 Material{1}.v=0.3;                   % Poisson's ratio
+
+Displacement=-[0.5:0.5:25]*L/1000;    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=10;                    % Maximum iterations
@@ -45,6 +34,21 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search itera
 Max_Step_Divisions=3;    % Maximum step divisions
 
 Mag_Factor=1;    % Deformation magnification factor
+
+% Mesh Generation
+%----------------------------
+z=[0 L];
+dx=B/nx;
+dy=H/ny;
+dz=L/nz;
+
+[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
+
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
+
+A=1*(1-cos([0:nz]*2*pi/nz));    % Initial geometric imperfection profile
+A=reshape(repmat(A,(nx+1)*(ny+1),1),(nx+1)*(ny+1)*(nz+1),1);
+Nodes3D(:,1)=Nodes3D(:,1)+A;    % Geometric imperfection
 
 % Top hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],[],L);
@@ -96,8 +100,6 @@ Model=Model_Initialize(Model);
 % Loading Steps
 %----------------------------
 U_s=zeros(3*M1+3*M2,1);
-
-Displacement=-[0.5:0.5:25]*L/1000;    % Prescribed displacement history
 
 Loading_Steps=cell(1,length(Displacement));
 for i=1:1:length(Displacement)

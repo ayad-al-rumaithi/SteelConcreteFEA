@@ -7,13 +7,6 @@ L=100;           % Specimen length
 Nr=2;            % Radial segments
 Nt=16;           % Circumferential segments
 nz=8;            % Axial segments
-Pressure=0.1;    % Confining pressure (MPa)
-
-dz=L/nz;
-z=[0 L];
-R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
-[Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
-[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
 
 Material=cell(1,1);
 Material{1}.Name='Soil';                              % Material name
@@ -23,6 +16,10 @@ Material{1}.v=0.3;                                    % Poisson's ratio
 Material{1}.phi=30;                                   % Friction angle (degrees)
 Material{1}.psi=10;                                   % Dilation angle (degrees)
 Material{1}.Cohesion=[0 0.02;0.02 0.04;0.05 0.06];    % Accumulated plastic multiplier and cohesion
+
+Pressure=0.1;    % Confining pressure (MPa)
+Factor=0.2:0.2:1;    % Confinement loading factors
+Displacement_Compression=[0.5:0.5:30]*L/1000;    % Axial shortening history after confinement
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=10;                    % Maximum iterations
@@ -41,6 +38,14 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search itera
 Max_Step_Divisions=3;    % Maximum step divisions
 
 Mag_Factor=1;    % Deformation magnification factor
+
+% Mesh Generation
+%----------------------------
+dz=L/nz;
+z=[0 L];
+R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
+[Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
+[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
 
 % Top axial constraints
 [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,[],[],L);
@@ -125,8 +130,7 @@ end
 U_s=zeros(M1+M2+3,1);
 
 Displacement_0=-(1-2*Material{1}.v)*Pressure/Material{1}.E*L;
-Factor=0.2:0.2:1;    % Confinement loading factors
-Displacement=Displacement_0-[0.5:0.5:30]*L/1000;    % Prescribed displacement history
+Displacement=Displacement_0-Displacement_Compression;
 Loading_Steps=cell(1,length(Factor)+length(Displacement));
 
 % Isotropic confinement

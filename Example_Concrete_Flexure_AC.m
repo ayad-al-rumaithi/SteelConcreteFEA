@@ -11,32 +11,6 @@ nx=2;      % Segments in x-direction
 ny=81;     % Segments in y-direction
 nz=8;      % Segments in z-direction
 
-y=[0 L];
-dx=B/nx;
-dy=L/ny;
-dz=H/nz;
-
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
-
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
-junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
-
-% Create notch
-c=0;
-for i=1:1:size(Bricks,1)
-    xc=0; yc=0; zc=0;
-    for j=1:1:8
-        xc=xc+Nodes3D(Bricks(i,j),1)/8;
-        yc=yc+Nodes3D(Bricks(i,j),2)/8;
-        zc=zc+Nodes3D(Bricks(i,j),3)/8;
-    end
-    if zc<0 && yc>40/81*L && yc<41/81*L
-        c=c+1;
-        II(c)=i;
-    end
-end
-Bricks(II,:)=[];
-
 Material=cell(1,1);
 Material{1}.Name='Concrete';                   % Material name
 Material{1}.Type='Damage Plasticity Model';    % Constitutive model
@@ -93,6 +67,10 @@ Material{1}.Compression_Damage=[
     0.010000    0.90
 ];
 
+Load=-2*10^5;    % Reference load per loading line
+Arc_Length=2;    % Arc-length increment
+N_Steps=15;    % Number of arc-length steps
+
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=50;                    % Maximum iterations
 Analysis_Options.Force_Tolerance=100;                  % Force tolerance
@@ -111,6 +89,34 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search itera
 Max_Step_Divisions=3;    % Maximum step divisions
 
 Mag_Factor=100;    % Deformation magnification factor
+
+% Mesh Generation
+%----------------------------
+y=[0 L];
+dx=B/nx;
+dy=L/ny;
+dz=H/nz;
+
+[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
+
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
+junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
+
+% Create notch
+c=0;
+for i=1:1:size(Bricks,1)
+    xc=0; yc=0; zc=0;
+    for j=1:1:8
+        xc=xc+Nodes3D(Bricks(i,j),1)/8;
+        yc=yc+Nodes3D(Bricks(i,j),2)/8;
+        zc=zc+Nodes3D(Bricks(i,j),3)/8;
+    end
+    if zc<0 && yc>40/81*L && yc<41/81*L
+        c=c+1;
+        II(c)=i;
+    end
+end
+Bricks(II,:)=[];
 
 % Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
@@ -167,8 +173,6 @@ Model=Model_Initialize(Model);
 %----------------------------
 U_s=zeros(3*M1+2*M2,1);
 
-Load=-2*10^5;    % Reference load per loading line
-
 LL1=length(DOFz3);
 Force_hat=cell(1,LL1+length(DOFz4));
 for j=1:1:LL1
@@ -182,10 +186,8 @@ for j=1:1:LL2
 end
 Force_hat{LL1+1}.Magnitude=Force_hat{LL1+1}.Magnitude/2; Force_hat{LL1+LL2}.Magnitude=Force_hat{LL1+LL2}.Magnitude/2;
 
-Arc_Length=2;    % Arc-length increment
-
-Loading_Steps=cell(1,15);
-for i=1:1:15    % Number of arc-length steps
+Loading_Steps=cell(1,N_Steps);
+for i=1:1:N_Steps
     Loading_Steps{i}.Force_hat=Force_hat;
     Loading_Steps{i}.Arc_Length=Arc_Length;
 end

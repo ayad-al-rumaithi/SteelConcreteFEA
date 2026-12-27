@@ -9,15 +9,6 @@ nx=5;     % Segments in x-direction
 ny=5;     % Segments in y-direction
 nz=5;     % Segments in z-direction
 
-z=[0 L];
-dx=B/nx;
-dy=H/ny;
-dz=L/nz;
-
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
-
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
-
 Material=cell(1,1);
 Material{1}.Name='Concrete';                   % Material name
 Material{1}.Type='Damage Plasticity Model';    % Constitutive model
@@ -74,6 +65,8 @@ Material{1}.Compression_Damage=[
     0.010000    0.90
 ];
 
+Displacement=-0.001*[20:20:2000];    % Prescribed displacement history
+
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=10;                    % Maximum iterations
 Analysis_Options.Force_Tolerance=1000;                 % Force tolerance
@@ -91,6 +84,17 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search itera
 Max_Step_Divisions=6;    % Maximum step divisions
 
 Mag_Factor=20;    % Deformation magnification factor
+
+% Mesh Generation
+%----------------------------
+z=[0 L];
+dx=B/nx;
+dy=H/ny;
+dz=L/nz;
+
+[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
+
+[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
 
 % Top axial constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],[],z(2));
@@ -147,8 +151,6 @@ Model=Model_Initialize(Model);
 % Loading Steps
 %----------------------------
 U_s=zeros(M1+M2+3,1);
-
-Displacement=-0.001*[20:20:2000];    % Prescribed displacement history
 
 Loading_Steps=cell(1,length(Displacement));
 for i=1:1:length(Displacement)

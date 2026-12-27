@@ -9,12 +9,6 @@ Nt=8;           % Circumferential segments
 nz=26;          % Axial segments
 Ex=10;          % Extra elements at each end
 
-dz=L/nz;
-z=[-Ex*dz L+Ex*dz];
-R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
-[Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
-[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
-
 Material=cell(1,1);
 Material{1}.Name='Steel';                                   % Material name
 Material{1}.Type='Elastic Plastic Ductile Damage Model';    % Constitutive model
@@ -27,6 +21,8 @@ Material{1}.Damage_Displacement=[
     0.000   0.0000;
     0.200   0.6754;
     1.200   0.9999];
+
+Displacement=[1:1:4 5:5:100 102:2:130]*(L+Ex*(L/nz))/1000;    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=20;                    % Maximum iterations
@@ -45,6 +41,14 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search itera
 Max_Step_Divisions=3;    % Maximum step divisions
 
 Mag_Factor=1;    % Deformation magnification factor
+
+% Mesh Generation
+%----------------------------
+dz=L/nz;
+z=[-Ex*dz L+Ex*dz];
+R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
+[Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
+[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
 
 % Upper ring axial constraints
 Constraint=cell(1,2*Nt+3);
@@ -109,8 +113,6 @@ Model=Model_Initialize(Model);
 % Loading Steps
 %----------------------------
 U_s=zeros(2*Nt+3,1);
-
-Displacement=[1:1:4 5:5:100 102:2:130]*(L+Ex*dz)/1000;    % Prescribed displacement history
 
 Loading_Steps=cell(1,length(Displacement));
 for i=1:1:length(Displacement)

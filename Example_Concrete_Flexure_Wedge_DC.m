@@ -11,45 +11,6 @@ nx=2;      % Segments in x-direction
 ny=81;     % Segments in y-direction
 nz=8;      % Segments in z-direction
 
-y=[0 L];
-dx=B/nx;
-dy=L/ny;
-dz=H/nz;
-
-[xx, yy]=meshgrid([-B/2:dx:B/2],[-H/2:dz:H/2]);
-xxx=xx(:);
-yyy=yy(:);
-Nodes=[xxx yyy];
-
-Triangles=delaunay(Nodes(:,1),Nodes(:,2));
-[Triangles, I1]=sort(Triangles,2);
-[junk, I2]=sort(Triangles(:,1));
-Triangles=Triangles(I2,:);
-I1=I1(I2,:);
-
-for i=1:1:size(Triangles,1)
-    Triangles(i,:)=Triangles(i,I1(i,:));
-end
-
-[Nodes3D,Prisms] = Mesh2D_to_Mesh3D(Nodes,Triangles,y(1):dy:y(2));
-junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
-
-% Create notch
-c=0;
-for i=1:1:size(Prisms,1)
-    xc=0; yc=0; zc=0;
-    for j=1:1:6
-        xc=xc+Nodes3D(Prisms(i,j),1)/6;
-        yc=yc+Nodes3D(Prisms(i,j),2)/6;
-        zc=zc+Nodes3D(Prisms(i,j),3)/6;
-    end
-    if zc<0 && yc>40/81*L && yc<41/81*L
-        c=c+1;
-        II(c)=i;
-    end
-end
-Prisms(II,:)=[];
-
 Material=cell(1,1);
 Material{1}.Name='Concrete';                   % Material name
 Material{1}.Type='Damage Plasticity Model';    % Constitutive model
@@ -106,6 +67,8 @@ Material{1}.Compression_Damage=[
     0.010000    0.90
 ];
 
+Displacement=-0.01*[5:5:120];    % Prescribed displacement history
+
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=50;                    % Maximum iterations
 Analysis_Options.Force_Tolerance=10;                   % Force tolerance
@@ -123,6 +86,47 @@ Analysis_Options.Line_Search_Options.Max_Iter=10;    % Maximum line-search itera
 Max_Step_Divisions=3;    % Maximum step divisions
 
 Mag_Factor=100;    % Deformation magnification factor
+
+% Mesh Generation
+%----------------------------
+y=[0 L];
+dx=B/nx;
+dy=L/ny;
+dz=H/nz;
+
+[xx, yy]=meshgrid([-B/2:dx:B/2],[-H/2:dz:H/2]);
+xxx=xx(:);
+yyy=yy(:);
+Nodes=[xxx yyy];
+
+Triangles=delaunay(Nodes(:,1),Nodes(:,2));
+[Triangles, I1]=sort(Triangles,2);
+[junk, I2]=sort(Triangles(:,1));
+Triangles=Triangles(I2,:);
+I1=I1(I2,:);
+
+for i=1:1:size(Triangles,1)
+    Triangles(i,:)=Triangles(i,I1(i,:));
+end
+
+[Nodes3D,Prisms] = Mesh2D_to_Mesh3D(Nodes,Triangles,y(1):dy:y(2));
+junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
+
+% Create notch
+c=0;
+for i=1:1:size(Prisms,1)
+    xc=0; yc=0; zc=0;
+    for j=1:1:6
+        xc=xc+Nodes3D(Prisms(i,j),1)/6;
+        yc=yc+Nodes3D(Prisms(i,j),2)/6;
+        zc=zc+Nodes3D(Prisms(i,j),3)/6;
+    end
+    if zc<0 && yc>40/81*L && yc<41/81*L
+        c=c+1;
+        II(c)=i;
+    end
+end
+Prisms(II,:)=[];
 
 % Right hinge constraints
 [DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
@@ -187,8 +191,6 @@ Model=Model_Initialize(Model);
 % Loading Steps
 %----------------------------
 U_s=zeros(3*M1+2*M2+M3+M4,1);
-
-Displacement=-0.01*[5:5:120];    % Prescribed displacement history
 
 Loading_Steps=cell(1,length(Displacement));
 for i=1:1:length(Displacement)
