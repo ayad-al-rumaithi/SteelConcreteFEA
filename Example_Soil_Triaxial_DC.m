@@ -21,7 +21,7 @@ Diameter=50;     % Specimen diameter
 L=100;           % Specimen length
 Nr=2;            % Radial segments
 Nt=16;           % Circumferential segments
-nz=8;            % Axial segments
+Nz=8;            % Axial segments
 
 Material=cell(1,1);
 Material{1}.Name='Soil';                              % Material name
@@ -32,8 +32,8 @@ Material{1}.phi=30;                                   % Friction angle (degrees)
 Material{1}.psi=10;                                   % Dilation angle (degrees)
 Material{1}.Cohesion=[0 0.02;0.02 0.04;0.05 0.06];    % Accumulated plastic multiplier and cohesion
 
-Pressure=0.1;    % Confining pressure (MPa)
-Factor=0.2:0.2:1;    % Confinement loading factors
+Pressure_Confinement=0.1;    % Confining pressure (MPa)
+Factor_Confinement=0.2:0.2:1;    % Confinement loading factors
 Displacement_Compression=[0.5:0.5:30]*L/1000;    % Axial shortening history after confinement
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
@@ -56,64 +56,64 @@ Mag_Factor=1;    % Deformation magnification factor
 
 % Mesh Generation
 %----------------------------
-dz=L/nz;
+dz=L/Nz;
 z=[0 L];
 R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
-[Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
-[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
+[Nodes_2D, Triangles, Quadrilaterals]=Circle_Mesh(R,Nr,Nt);
+[Nodes_3D,Wedges,Bricks] = Mesh2D_to_Mesh3D_2(Nodes_2D,Triangles,Quadrilaterals,z(1):dz:z(2));
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Top axial constraints
-[DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,[],[],L);
-M1=length(DOFz);
-for i=1:1:M1
-    Constraint{i}.DOF=DOFz(i);    Constraint{i}.U=0;
+[DOFs_x_Top, DOFs_y_Top, DOFs_z_Top, Nodes_Top]=find_DOF_from_Nodes(Nodes_3D,[],[],L);
+N_Nodes_Top=length(DOFs_z_Top);
+for i=1:1:N_Nodes_Top
+    Constraint{i}.DOF=DOFs_z_Top(i);    Constraint{i}.U=0;
 end
 
 % Bottom axial constraints
-[DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,[],[],0);
-M2=length(DOFz);
-for i=1:1:M2
-    Constraint{M1+i}.DOF=DOFz(i);    Constraint{M1+i}.U=0;
+[DOFs_x_Bottom, DOFs_y_Bottom, DOFs_z_Bottom, Nodes_Bottom]=find_DOF_from_Nodes(Nodes_3D,[],[],0);
+N_Nodes_Bottom=length(DOFs_z_Bottom);
+for i=1:1:N_Nodes_Bottom
+    Constraint{N_Nodes_Top+i}.DOF=DOFs_z_Bottom(i);    Constraint{N_Nodes_Top+i}.U=0;
 end
 
 % Bottom horizontal constraints (x and y)
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,R,0,0);
-Constraint{M1+M2+1}.DOF=DOFx1;    Constraint{M1+M2+1}.U=0;
-Constraint{M1+M2+2}.DOF=DOFy1;    Constraint{M1+M2+2}.U=0;
+[DOF_x_Bottom_PosX, DOF_y_Bottom_PosX, DOF_z_Bottom_PosX, Node_Bottom_PosX]=find_DOF_from_Nodes(Nodes_3D,R,0,0);
+Constraint{N_Nodes_Top+N_Nodes_Bottom+1}.DOF=DOF_x_Bottom_PosX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+1}.U=0;
+Constraint{N_Nodes_Top+N_Nodes_Bottom+2}.DOF=DOF_y_Bottom_PosX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+2}.U=0;
 
 % Bottom horizontal constraint (y)
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,-R,0,0);
-Constraint{M1+M2+3}.DOF=DOFy2;    Constraint{M1+M2+3}.U=0;
+[DOF_x_Bottom_NegX, DOF_y_Bottom_NegX, DOF_z_Bottom_NegX, Node_Bottom_NegX]=find_DOF_from_Nodes(Nodes_3D,-R,0,0);
+Constraint{N_Nodes_Top+N_Nodes_Bottom+3}.DOF=DOF_y_Bottom_NegX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+3}.U=0;
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,size(Nodes3D,1));
-for i=1:1:size(Nodes3D,1)
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,size(Nodes_3D,1));
+for i=1:1:size(Nodes_3D,1)
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
     Model.Node{i}.DOFz=3*i;
 end
 
-NPrisms=size(Prisms,1);
-Model.Element=cell(1,NPrisms+size(Bricks,1));
-for i=1:1:NPrisms
-    Model.Element{i}.Nodes=Prisms(i,:);
+N_Wedges=size(Wedges,1);
+Model.Element=cell(1,N_Wedges+size(Bricks,1));
+for i=1:1:N_Wedges
+    Model.Element{i}.Nodes=Wedges(i,:);
     Model.Element{i}.Type='wdg6';        % Element type
     Model.Element{i}.No_Int_Points=6;    % Number of integration points
     Model.Element{i}.Material=1;         % Material index
 end
 
 for i=1:1:size(Bricks,1)
-    Model.Element{NPrisms+i}.Nodes=Bricks(i,:);
-    Model.Element{NPrisms+i}.Type='brick8';      % Element type
-    Model.Element{NPrisms+i}.No_Int_Points=8;    % Number of integration points
-    Model.Element{NPrisms+i}.Material=1;         % Material index
+    Model.Element{N_Wedges+i}.Nodes=Bricks(i,:);
+    Model.Element{N_Wedges+i}.Type='brick8';      % Element type
+    Model.Element{N_Wedges+i}.No_Int_Points=8;    % Number of integration points
+    Model.Element{N_Wedges+i}.Material=1;         % Material index
 end
 
 Model.Material=Material;
@@ -126,42 +126,42 @@ Model=Model_Initialize(Model);
 % Loading Steps
 %----------------------------
 % Consistent lateral nodal forces (initial geometry)
-F_ex=zeros(Model.NDOF,1);
-NNode=size(Nodes,1);
+F_ex_Reference=zeros(Model.NDOF,1);
+N_Nodes_2D=size(Nodes_2D,1);
 for i=1:1:Nt
-    n1=(Nr-1)*Nt+i;
-    n2=(Nr-1)*Nt+mod(i,Nt)+1;
-    dx=Nodes(n2,1)-Nodes(n1,1);
-    dy=Nodes(n2,2)-Nodes(n1,2);
-    F=-Pressure*dz*[dy;-dx]/4;
-    for j=1:1:nz
-        NN=[n1 n2]+(j-1)*NNode;
-        NN=[NN NN+NNode];
+    Node_Edge_1=(Nr-1)*Nt+i;
+    Node_Edge_2=(Nr-1)*Nt+mod(i,Nt)+1;
+    dx=Nodes_2D(Node_Edge_2,1)-Nodes_2D(Node_Edge_1,1);
+    dy=Nodes_2D(Node_Edge_2,2)-Nodes_2D(Node_Edge_1,2);
+    F_Node=-Pressure_Confinement*dz*[dy;-dx]/4;
+    for j=1:1:Nz
+        Nodes_Face=[Node_Edge_1 Node_Edge_2]+(j-1)*N_Nodes_2D;
+        Nodes_Face=[Nodes_Face Nodes_Face+N_Nodes_2D];
         for k=1:1:4
-            DOF=[3*NN(k)-2;3*NN(k)-1];
-            F_ex(DOF)=F_ex(DOF)+F;
+            DOFs_xy=[3*Nodes_Face(k)-2;3*Nodes_Face(k)-1];
+            F_ex_Reference(DOFs_xy)=F_ex_Reference(DOFs_xy)+F_Node;
         end
     end
 end
 
-U_s=zeros(M1+M2+3,1);
+U_s=zeros(N_Nodes_Top+N_Nodes_Bottom+3,1);
 
-Displacement_0=-(1-2*Material{1}.v)*Pressure/Material{1}.E*L;
-Displacement=Displacement_0-Displacement_Compression;
-Loading_Steps=cell(1,length(Factor)+length(Displacement));
+Displacement_Confinement=-(1-2*Material{1}.v)*Pressure_Confinement/Material{1}.E*L;
+Displacement_Prescribed=Displacement_Confinement-Displacement_Compression;
+Loading_Steps=cell(1,length(Factor_Confinement)+length(Displacement_Prescribed));
 
 % Isotropic confinement
-for i=1:1:length(Factor)
-    U_s(1:M1)=Factor(i)*Displacement_0;
-    Loading_Steps{i}.Force=Get_Force(Factor(i)*F_ex);
+for i=1:1:length(Factor_Confinement)
+    U_s(1:N_Nodes_Top)=Factor_Confinement(i)*Displacement_Confinement;
+    Loading_Steps{i}.Force=Get_Force(Factor_Confinement(i)*F_ex_Reference);
     Loading_Steps{i}.U_s=U_s;
 end
 
 % Triaxial compression at constant confining pressure
-for i=1:1:length(Displacement)
-    U_s(1:M1)=Displacement(i);
-    Loading_Steps{length(Factor)+i}.Force=Get_Force(F_ex);
-    Loading_Steps{length(Factor)+i}.U_s=U_s;
+for i=1:1:length(Displacement_Prescribed)
+    U_s(1:N_Nodes_Top)=Displacement_Prescribed(i);
+    Loading_Steps{length(Factor_Confinement)+i}.Force=Get_Force(F_ex_Reference);
+    Loading_Steps{length(Factor_Confinement)+i}.U_s=U_s;
 end
 
 % Solver
@@ -180,30 +180,30 @@ Plot_Results(Job{end}.Model,Mag_Factor,13,1);
 title('Plastic Internal Variable');
 
 A=pi/4*Diameter^2;
-Load=zeros(1,length(Job));
+Reaction=zeros(1,length(Job));
 Axial_Displacement=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
-Confinement=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
+Pressure_Confinement_Current=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Load(i)=0;
-    for j=1:1:M1
-        Load(i)=Load(i)-Job{i}.Model.Constraint{j}.F;
+    Reaction(i)=0;
+    for j=1:1:N_Nodes_Top
+        Reaction(i)=Reaction(i)-Job{i}.Model.Constraint{j}.F;
     end
     Axial_Displacement(i)=-Job{i}.Model.Constraint{1}.U;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
-    F_i=Get_F_ex(Job{i}.Model.Force,Model.NDOF);
-    Confinement(i)=(F_i'*F_ex)/(F_ex'*F_ex)*Pressure;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
+    F_ex_Current=Get_F_ex(Job{i}.Model.Force,Model.NDOF);
+    Pressure_Confinement_Current(i)=(F_ex_Current'*F_ex_Reference)/(F_ex_Reference'*F_ex_Reference)*Pressure_Confinement;
 end
 
 Axial_Strain=Axial_Displacement/L;
-Axial_Stress=Load/A;
-Deviatoric_Stress=Axial_Stress-Confinement;
+Axial_Stress=Reaction/A;
+Deviatoric_Stress=Axial_Stress-Pressure_Confinement_Current;
 
 figure;
 
-plot([0 Axial_Strain],[0 Deviatoric_Stress],'-',Axial_Strain(Convergance==0),Deviatoric_Stress(Convergance==0),'*r',...
-                                                Axial_Strain(Convergance==1),Deviatoric_Stress(Convergance==1),'*b');
+plot([0 Axial_Strain],[0 Deviatoric_Stress],'-',Axial_Strain(Convergence==0),Deviatoric_Stress(Convergence==0),'*r',...
+                                                Axial_Strain(Convergence==1),Deviatoric_Stress(Convergence==1),'*b');
 xlabel('Axial Strain');
 ylabel('Deviatoric Stress (MPa)');

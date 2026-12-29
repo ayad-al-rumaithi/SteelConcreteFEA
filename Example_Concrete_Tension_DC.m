@@ -18,9 +18,9 @@ clearvars; clc; close all;
 B=200;    % Width
 H=200;    % Height
 L=200;    % Length
-nx=5;     % Segments in x-direction
-ny=5;     % Segments in y-direction
-nz=5;     % Segments in z-direction
+Nx=5;     % Segments in x-direction
+Ny=5;     % Segments in y-direction
+Nz=5;     % Segments in z-direction
 
 Material=cell(1,1);
 Material{1}.Name='Concrete';                   % Material name
@@ -78,7 +78,7 @@ Material{1}.Compression_Damage=[
     0.010000    0.90
 ];
 
-Displacement=0.001*[1:1:30 35:5:150];    % Prescribed displacement history
+Displacement_Prescribed=0.001*[1:1:30 35:5:150];    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=10;                    % Maximum iterations
@@ -101,50 +101,50 @@ Mag_Factor=100;    % Deformation magnification factor
 % Mesh Generation
 %----------------------------
 z=[0 L];
-dx=B/nx;
-dy=H/ny;
-dz=L/nz;
+dx=B/Nx;
+dy=H/Ny;
+dz=L/Nz;
 
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
+[Nodes_2D, Quadrilaterals]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
 
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
+[Nodes_3D,Bricks] = Mesh2D_to_Mesh3D(Nodes_2D,Quadrilaterals,z(1):dz:z(2));
 
 % Geometric imperfection to promote crack localization
-I=abs(Nodes3D(:,3)-mean(z))<=dz/2+1e-8;
-Nodes3D(I,1:2)=0.95*Nodes3D(I,1:2);
+Mask_Reduced_Section=abs(Nodes_3D(:,3)-mean(z))<=dz/2+1e-8;
+Nodes_3D(Mask_Reduced_Section,1:2)=0.95*Nodes_3D(Mask_Reduced_Section,1:2);
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Top axial constraints
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],[],z(2));
-M1=length(DOFy1);
-for i=1:1:M1
-    Constraint{i}.DOF=DOFz1(i);    Constraint{i}.U=0;
+[DOFs_x_Top, DOFs_y_Top, DOFs_z_Top, Nodes_Top]=find_DOF_from_Nodes(Nodes_3D,[],[],z(2));
+N_Nodes_Top=length(DOFs_y_Top);
+for i=1:1:N_Nodes_Top
+    Constraint{i}.DOF=DOFs_z_Top(i);    Constraint{i}.U=0;
 end
 
 % Bottom axial constraints
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],[],z(1));
-M2=length(DOFy2);
-for i=1:1:M2
-    Constraint{M1+i}.DOF=DOFz2(i);    Constraint{M1+i}.U=0;
+[DOFs_x_Bottom, DOFs_y_Bottom, DOFs_z_Bottom, Nodes_Bottom]=find_DOF_from_Nodes(Nodes_3D,[],[],z(1));
+N_Nodes_Bottom=length(DOFs_y_Bottom);
+for i=1:1:N_Nodes_Bottom
+    Constraint{N_Nodes_Top+i}.DOF=DOFs_z_Bottom(i);    Constraint{N_Nodes_Top+i}.U=0;
 end
 
 % Bottom horizontal constraints (x and y)
-[DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,B/2,H/2,z(1));
-Constraint{M1+M2+1}.DOF=DOFx3;    Constraint{M1+M2+1}.U=0;
-Constraint{M1+M2+2}.DOF=DOFy3;    Constraint{M1+M2+2}.U=0;
+[DOF_x_Bottom_PosX, DOF_y_Bottom_PosX, DOF_z_Bottom_PosX, Node_Bottom_PosX]=find_DOF_from_Nodes(Nodes_3D,B/2,H/2,z(1));
+Constraint{N_Nodes_Top+N_Nodes_Bottom+1}.DOF=DOF_x_Bottom_PosX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+1}.U=0;
+Constraint{N_Nodes_Top+N_Nodes_Bottom+2}.DOF=DOF_y_Bottom_PosX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+2}.U=0;
 
 % Bottom horizontal constraint (y)
-[DOFx4, DOFy4, DOFz4, Node4]=find_DOF_from_Nodes(Nodes3D,-B/2,H/2,z(1));
-Constraint{M1+M2+3}.DOF=DOFy4;    Constraint{M1+M2+3}.U=0;
+[DOF_x_Bottom_NegX, DOF_y_Bottom_NegX, DOF_z_Bottom_NegX, Node_Bottom_NegX]=find_DOF_from_Nodes(Nodes_3D,-B/2,H/2,z(1));
+Constraint{N_Nodes_Top+N_Nodes_Bottom+3}.DOF=DOF_y_Bottom_NegX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+3}.U=0;
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,size(Nodes3D,1));
-for i=1:1:size(Nodes3D,1)
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,size(Nodes_3D,1));
+for i=1:1:size(Nodes_3D,1)
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
@@ -169,11 +169,11 @@ Model=Model_Initialize(Model);
 
 % Loading Steps
 %----------------------------
-U_s=zeros(M1+M2+3,1);
+U_s=zeros(N_Nodes_Top+N_Nodes_Bottom+3,1);
 
-Loading_Steps=cell(1,length(Displacement));
-for i=1:1:length(Displacement)
-    U_s(1:1:M1)=Displacement(i);
+Loading_Steps=cell(1,length(Displacement_Prescribed));
+for i=1:1:length(Displacement_Prescribed)
+    U_s(1:1:N_Nodes_Top)=Displacement_Prescribed(i);
 
     Loading_Steps{i}.Force=[];
     Loading_Steps{i}.U_s=U_s;
@@ -200,25 +200,25 @@ title('Tensile Damage');
 Plot_Results(Job{end}.Model,Mag_Factor,19,1);
 title('Compressive Damage');
 
-Load=zeros(1,length(Job));
+Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Load(i)=0;
+    Reaction(i)=0;
 
-    for j=1:1:M1
-        Load(i)=Load(i)+Job{i}.Model.Constraint{j}.F;
+    for j=1:1:N_Nodes_Top
+        Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{j}.F;
     end
 
     Displacement(i)=Job{i}.Model.Constraint{1}.U;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
 end
 
 figure;
 
-plot([0 Displacement],[0 Load],'-',Displacement(Convergance==0),Load(Convergance==0),'*r',...
-                                   Displacement(Convergance==1),Load(Convergance==1),'*b');
+plot([0 Displacement],[0 Reaction],'-',Displacement(Convergence==0),Reaction(Convergence==0),'*r',...
+                                   Displacement(Convergence==1),Reaction(Convergence==1),'*b');
 xlabel('Axial Displacement (mm)');
 ylabel('Load (N)');

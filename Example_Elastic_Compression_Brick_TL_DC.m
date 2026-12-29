@@ -18,9 +18,9 @@ clearvars; clc; close all;
 B=50;      % Width
 H=50;      % Height
 L=2000;    % Length
-nx=4;      % Segments in x-direction
-ny=4;      % Segments in y-direction
-nz=100;    % Segments in z-direction
+Nx=4;      % Segments in x-direction
+Ny=4;      % Segments in y-direction
+Nz=100;    % Segments in z-direction
 
 Material=cell(1,1);
 Material{1}.Name='Elastic';          % Material name
@@ -28,7 +28,7 @@ Material{1}.Type='Elastic Model';    % Constitutive model
 Material{1}.E=200000;                % Elastic modulus
 Material{1}.v=0.3;                   % Poisson's ratio
 
-Displacement=-[0.5:0.5:25]*L/1000;    % Prescribed displacement history
+Displacement_Prescribed=-[0.5:0.5:25]*L/1000;    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=10;                    % Maximum iterations
@@ -51,45 +51,45 @@ Mag_Factor=1;    % Deformation magnification factor
 % Mesh Generation
 %----------------------------
 z=[0 L];
-dx=B/nx;
-dy=H/ny;
-dz=L/nz;
+dx=B/Nx;
+dy=H/Ny;
+dz=L/Nz;
 
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
+[Nodes_2D, Quadrilaterals]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dy:H/2]);
 
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,z(1):dz:z(2));
+[Nodes_3D,Bricks] = Mesh2D_to_Mesh3D(Nodes_2D,Quadrilaterals,z(1):dz:z(2));
 
-A=1*(1-cos([0:nz]*2*pi/nz));    % Initial geometric imperfection profile
-A=reshape(repmat(A,(nx+1)*(ny+1),1),(nx+1)*(ny+1)*(nz+1),1);
-Nodes3D(:,1)=Nodes3D(:,1)+A;    % Geometric imperfection
+Imperfection=1*(1-cos([0:Nz]*2*pi/Nz));    % Initial geometric imperfection profile
+Imperfection=reshape(repmat(Imperfection,(Nx+1)*(Ny+1),1),(Nx+1)*(Ny+1)*(Nz+1),1);
+Nodes_3D(:,1)=Nodes_3D(:,1)+Imperfection;    % Geometric imperfection
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Top hinge constraints
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],[],L);
-M1=length(DOFy1);
-for i=1:1:M1
-    Constraint{3*i-2}.DOF=DOFx1(i);    Constraint{3*i-2}.U=0;
-    Constraint{3*i-1}.DOF=DOFy1(i);    Constraint{3*i-1}.U=0;
-    Constraint{3*i}.DOF=DOFz1(i);      Constraint{3*i}.U=0;
+[DOFs_x_Top, DOFs_y_Top, DOFs_z_Top, Nodes_Top]=find_DOF_from_Nodes(Nodes_3D,[],[],L);
+N_Nodes_Top=length(DOFs_y_Top);
+for i=1:1:N_Nodes_Top
+    Constraint{3*i-2}.DOF=DOFs_x_Top(i);    Constraint{3*i-2}.U=0;
+    Constraint{3*i-1}.DOF=DOFs_y_Top(i);    Constraint{3*i-1}.U=0;
+    Constraint{3*i}.DOF=DOFs_z_Top(i);      Constraint{3*i}.U=0;
 end
 
 % Bottom hinge constraints
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],[],0);
-M2=length(DOFy2);
-for i=1:1:M2
-    Constraint{3*M1+3*i-2}.DOF=DOFx2(i);    Constraint{3*M1+3*i-2}.U=0;
-    Constraint{3*M1+3*i-1}.DOF=DOFy2(i);    Constraint{3*M1+3*i-1}.U=0;
-    Constraint{3*M1+3*i}.DOF=DOFz2(i);      Constraint{3*M1+3*i}.U=0;
+[DOFs_x_Bottom, DOFs_y_Bottom, DOFs_z_Bottom, Nodes_Bottom]=find_DOF_from_Nodes(Nodes_3D,[],[],0);
+N_Nodes_Bottom=length(DOFs_y_Bottom);
+for i=1:1:N_Nodes_Bottom
+    Constraint{3*N_Nodes_Top+3*i-2}.DOF=DOFs_x_Bottom(i);    Constraint{3*N_Nodes_Top+3*i-2}.U=0;
+    Constraint{3*N_Nodes_Top+3*i-1}.DOF=DOFs_y_Bottom(i);    Constraint{3*N_Nodes_Top+3*i-1}.U=0;
+    Constraint{3*N_Nodes_Top+3*i}.DOF=DOFs_z_Bottom(i);      Constraint{3*N_Nodes_Top+3*i}.U=0;
 end
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,size(Nodes3D,1));
-for i=1:1:size(Nodes3D,1)
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,size(Nodes_3D,1));
+for i=1:1:size(Nodes_3D,1)
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
@@ -114,11 +114,11 @@ Model=Model_Initialize(Model);
 
 % Loading Steps
 %----------------------------
-U_s=zeros(3*M1+3*M2,1);
+U_s=zeros(3*N_Nodes_Top+3*N_Nodes_Bottom,1);
 
-Loading_Steps=cell(1,length(Displacement));
-for i=1:1:length(Displacement)
-    U_s(3:3:3*M1)=Displacement(i);
+Loading_Steps=cell(1,length(Displacement_Prescribed));
+for i=1:1:length(Displacement_Prescribed)
+    U_s(3:3:3*N_Nodes_Top)=Displacement_Prescribed(i);
 
     Loading_Steps{i}.Force=[];
     Loading_Steps{i}.U_s=U_s;
@@ -137,28 +137,28 @@ Plot_Results(Job{end}.Model,Mag_Factor,9,1);
 title('Second Piola-Kirchhoff Stress S_{zz} (MPa)');
 
 % Axial displacement measurement nodes
-[DOFxg1, DOFyg1, DOFzg1, Nodeg1]=find_DOF_from_Nodes(Nodes3D,0,0,0);
-[DOFxg2, DOFyg2, DOFzg2, Nodeg2]=find_DOF_from_Nodes(Nodes3D,0,0,L);
+[DOF_x_Gauge_Bottom, DOF_y_Gauge_Bottom, DOF_z_Gauge_Bottom, Node_Gauge_Bottom]=find_DOF_from_Nodes(Nodes_3D,0,0,0);
+[DOF_x_Gauge_Top, DOF_y_Gauge_Top, DOF_z_Gauge_Top, Node_Gauge_Top]=find_DOF_from_Nodes(Nodes_3D,0,0,L);
 
-Load=zeros(1,length(Job));
+Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Load(i)=0;
+    Reaction(i)=0;
 
-    for j=1:1:M1
-        Load(i)=Load(i)+Job{i}.Model.Constraint{3*j}.F;
+    for j=1:1:N_Nodes_Top
+        Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{3*j}.F;
     end
 
-    Displacement(i)=Job{i}.Model.Node{Nodeg2}.Uz-Job{i}.Model.Node{Nodeg1}.Uz;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
+    Displacement(i)=Job{i}.Model.Node{Node_Gauge_Top}.Uz-Job{i}.Model.Node{Node_Gauge_Bottom}.Uz;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
 end
 
 figure;
 
-plot([0 -Displacement],[0 -Load],'-',-Displacement(Convergance==0),-Load(Convergance==0),'*r',...
-                                     -Displacement(Convergance==1),-Load(Convergance==1),'*b');
+plot([0 -Displacement],[0 -Reaction],'-',-Displacement(Convergence==0),-Reaction(Convergence==0),'*r',...
+                                     -Displacement(Convergence==1),-Reaction(Convergence==1),'*b');
 xlabel('Axial Displacement (mm)');
 ylabel('Load (N)');

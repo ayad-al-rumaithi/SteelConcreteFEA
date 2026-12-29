@@ -16,9 +16,9 @@ clearvars; clc; close all;
 B=200;     % Width
 H=200;     % Height
 L=2000;    % Length
-nx=5;      % Segments in x-direction
-ny=20;     % Segments in y-direction
-nz=5;      % Segments in z-direction
+Nx=5;      % Segments in x-direction
+Ny=20;     % Segments in y-direction
+Nz=5;      % Segments in z-direction
 
 Material=cell(1,1);
 Material{1}.Name='Steel';                    % Material name
@@ -28,7 +28,7 @@ Material{1}.v=0.3;                           % Poisson's ratio
 % Equivalent plastic strain and yield stress
 Material{1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
 
-Displacement=-[5:5:25];    % Prescribed displacement history
+Displacement_Prescribed=-[5:5:25];    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=50;                    % Maximum iterations
@@ -51,48 +51,48 @@ Mag_Factor=1;    % Deformation magnification factor
 % Mesh Generation
 %----------------------------
 y=[0 L];
-dx=B/nx;
-dy=L/ny;
-dz=H/nz;
+dx=B/Nx;
+dy=L/Ny;
+dz=H/Nz;
 
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
+[Nodes_2D, Quadrilaterals]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
 
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
-junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
+[Nodes_3D,Bricks] = Mesh2D_to_Mesh3D(Nodes_2D,Quadrilaterals,y(1):dy:y(2));
+Coordinates_Temp=Nodes_3D(:,2); Nodes_3D(:,2)=Nodes_3D(:,3); Nodes_3D(:,3)=Coordinates_Temp; Nodes_3D=Nodes_3D(end:-1:1,:);    % Swap y and z; reverse node order
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Right hinge constraints
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
-M1=length(DOFy1);
-for i=1:1:M1
-    Constraint{3*i-2}.DOF=DOFx1(i);    Constraint{3*i-2}.U=0;
-    Constraint{3*i-1}.DOF=DOFy1(i);    Constraint{3*i-1}.U=0;
-    Constraint{3*i}.DOF=DOFz1(i);      Constraint{3*i}.U=0;
+[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge, Nodes_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
+N_Nodes_Hinge=length(DOFs_y_Hinge);
+for i=1:1:N_Nodes_Hinge
+    Constraint{3*i-2}.DOF=DOFs_x_Hinge(i);    Constraint{3*i-2}.U=0;
+    Constraint{3*i-1}.DOF=DOFs_y_Hinge(i);    Constraint{3*i-1}.U=0;
+    Constraint{3*i}.DOF=DOFs_z_Hinge(i);      Constraint{3*i}.U=0;
 end
 
 % Left roller constraints
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],y(1),-H/2);
-M2=length(DOFy2);
-for i=1:1:M2
-    Constraint{3*M1+2*i-1}.DOF=DOFx2(i);    Constraint{3*M1+2*i-1}.U=0;
-    Constraint{3*M1+2*i}.DOF=DOFz2(i);      Constraint{3*M1+2*i}.U=0;
+[DOFs_x_Roller, DOFs_y_Roller, DOFs_z_Roller, Nodes_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
+N_Nodes_Roller=length(DOFs_y_Roller);
+for i=1:1:N_Nodes_Roller
+    Constraint{3*N_Nodes_Hinge+2*i-1}.DOF=DOFs_x_Roller(i);    Constraint{3*N_Nodes_Hinge+2*i-1}.U=0;
+    Constraint{3*N_Nodes_Hinge+2*i}.DOF=DOFs_z_Roller(i);      Constraint{3*N_Nodes_Hinge+2*i}.U=0;
 end
 
 % Midspan displacement constraints
-[DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,[],(y(1)+y(2))/2,H/2);
-M3=length(DOFy3);
-for i=1:1:M3
-    Constraint{3*M1+2*M2+i}.DOF=DOFz3(i);    Constraint{3*M1+2*M2+i}.U=0;
+[DOFs_x_Load, DOFs_y_Load, DOFs_z_Load, Nodes_Load]=find_DOF_from_Nodes(Nodes_3D,[],(y(1)+y(2))/2,H/2);
+N_Nodes_Load=length(DOFs_y_Load);
+for i=1:1:N_Nodes_Load
+    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.DOF=DOFs_z_Load(i);    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.U=0;
 end
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,size(Nodes3D,1));
-for i=1:1:size(Nodes3D,1)
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,size(Nodes_3D,1));
+for i=1:1:size(Nodes_3D,1)
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
@@ -117,11 +117,11 @@ Model=Model_Initialize(Model);
 
 % Loading Steps
 %----------------------------
-U_s=zeros(3*M1+2*M2+M3,1);
+U_s=zeros(3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load,1);
 
-Loading_Steps=cell(1,length(Displacement));
-for i=1:1:length(Displacement)
-    U_s(3*M1+2*M2+1:1:3*M1+2*M2+M3)=Displacement(i);
+Loading_Steps=cell(1,length(Displacement_Prescribed));
+for i=1:1:length(Displacement_Prescribed)
+    U_s(3*N_Nodes_Hinge+2*N_Nodes_Roller+1:1:3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load)=Displacement_Prescribed(i);
 
     Loading_Steps{i}.Force=[];
     Loading_Steps{i}.U_s=U_s;
@@ -142,25 +142,25 @@ title('Normal Stress \sigma_{yy} (MPa)');
 Plot_Results(Job{end}.Model,Mag_Factor,13,1);
 title('Plastic Internal Variable');
 
-Load=zeros(1,length(Job));
+Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Load(i)=0;
+    Reaction(i)=0;
 
-    for j=1:1:M3
-        Load(i)=Load(i)+Job{i}.Model.Constraint{3*M1+2*M2+j}.F;
+    for j=1:1:N_Nodes_Load
+        Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+j}.F;
     end
 
-    Displacement(i)=Job{i}.Model.Constraint{3*M1+2*M2+1}.U;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
+    Displacement(i)=Job{i}.Model.Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+1}.U;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
 end
 
 figure;
 
-plot([0 -Displacement],[0 -Load],'-',-Displacement(Convergance==0),-Load(Convergance==0),'*r',...
-                                     -Displacement(Convergance==1),-Load(Convergance==1),'*b');
+plot([0 -Displacement],[0 -Reaction],'-',-Displacement(Convergence==0),-Reaction(Convergence==0),'*r',...
+                                     -Displacement(Convergence==1),-Reaction(Convergence==1),'*b');
 xlabel('Deflection (mm)');
 ylabel('Load (N)');

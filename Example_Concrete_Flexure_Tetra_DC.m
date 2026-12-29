@@ -16,9 +16,9 @@ clearvars; clc; close all;
 B=50;      % Width
 H=200;     % Height
 L=2000;    % Length
-nx=2;      % Segments in x-direction
-ny=81;     % Segments in y-direction
-nz=8;      % Segments in z-direction
+Nx=2;      % Segments in x-direction
+Ny=81;     % Segments in y-direction
+Nz=8;      % Segments in z-direction
 
 Material=cell(1,1);
 Material{1}.Name='Concrete';                   % Material name
@@ -76,7 +76,7 @@ Material{1}.Compression_Damage=[
     0.010000    0.90
 ];
 
-Displacement=-0.01*[5:5:120];    % Prescribed displacement history
+Displacement_Prescribed=-0.01*[5:5:120];    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=50;                    % Maximum iterations
@@ -99,79 +99,79 @@ Mag_Factor=100;    % Deformation magnification factor
 % Mesh Generation
 %----------------------------
 y=[0 L];
-dx=B/nx;
-dy=L/ny;
-dz=H/nz;
+dx=B/Nx;
+dy=L/Ny;
+dz=H/Nz;
 
-[xn, yn, zn] = meshgrid(-B/2:dx:B/2,y(1):dy:y(2),-H/2:dz:H/2);
-Nodes3D = [xn(:) yn(:) zn(:)];
-Tetrahedrons = delaunayn(Nodes3D);
+[x_grid, y_grid, z_grid] = meshgrid(-B/2:dx:B/2,y(1):dy:y(2),-H/2:dz:H/2);
+Nodes_3D = [x_grid(:) y_grid(:) z_grid(:)];
+Tetrahedra = delaunayn(Nodes_3D);
 
 % Create notch
-c=0;
-for i=1:1:size(Tetrahedrons,1)
-    xc=0; yc=0; zc=0;
+N_Elements_Notch=0;
+for i=1:1:size(Tetrahedra,1)
+    x_c=0; y_c=0; z_c=0;
     for j=1:1:4
-        xc=xc+Nodes3D(Tetrahedrons(i,j),1)/4;
-        yc=yc+Nodes3D(Tetrahedrons(i,j),2)/4;
-        zc=zc+Nodes3D(Tetrahedrons(i,j),3)/4;
+        x_c=x_c+Nodes_3D(Tetrahedra(i,j),1)/4;
+        y_c=y_c+Nodes_3D(Tetrahedra(i,j),2)/4;
+        z_c=z_c+Nodes_3D(Tetrahedra(i,j),3)/4;
     end
-    if zc<0 && yc>40/81*L && yc<41/81*L
-        c=c+1;
-        II(c)=i;
+    if z_c<0 && y_c>40/81*L && y_c<41/81*L
+        N_Elements_Notch=N_Elements_Notch+1;
+        Elements_Notch(N_Elements_Notch)=i;
     end
 end
-Tetrahedrons(II,:)=[];
+Tetrahedra(Elements_Notch,:)=[];
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Right hinge constraints
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
-M1=length(DOFy1);
-for i=1:1:M1
-    Constraint{3*i-2}.DOF=DOFx1(i);    Constraint{3*i-2}.U=0;
-    Constraint{3*i-1}.DOF=DOFy1(i);    Constraint{3*i-1}.U=0;
-    Constraint{3*i}.DOF=DOFz1(i);      Constraint{3*i}.U=0;
+[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge, Nodes_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
+N_Nodes_Hinge=length(DOFs_y_Hinge);
+for i=1:1:N_Nodes_Hinge
+    Constraint{3*i-2}.DOF=DOFs_x_Hinge(i);    Constraint{3*i-2}.U=0;
+    Constraint{3*i-1}.DOF=DOFs_y_Hinge(i);    Constraint{3*i-1}.U=0;
+    Constraint{3*i}.DOF=DOFs_z_Hinge(i);      Constraint{3*i}.U=0;
 end
 
 % Left roller constraints
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],y(1),-H/2);
-M2=length(DOFy2);
-for i=1:1:M2
-    Constraint{3*M1+2*i-1}.DOF=DOFx2(i);    Constraint{3*M1+2*i-1}.U=0;
-    Constraint{3*M1+2*i}.DOF=DOFz2(i);      Constraint{3*M1+2*i}.U=0;
+[DOFs_x_Roller, DOFs_y_Roller, DOFs_z_Roller, Nodes_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
+N_Nodes_Roller=length(DOFs_y_Roller);
+for i=1:1:N_Nodes_Roller
+    Constraint{3*N_Nodes_Hinge+2*i-1}.DOF=DOFs_x_Roller(i);    Constraint{3*N_Nodes_Hinge+2*i-1}.U=0;
+    Constraint{3*N_Nodes_Hinge+2*i}.DOF=DOFs_z_Roller(i);      Constraint{3*N_Nodes_Hinge+2*i}.U=0;
 end
 
 % First loading line: displacement constraints
-[DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,[],40/81*L,H/2);
-M3=length(DOFy3);
-for i=1:1:M3
-    Constraint{3*M1+2*M2+i}.DOF=DOFz3(i);    Constraint{3*M1+2*M2+i}.U=0;
+[DOFs_x_Load_1, DOFs_y_Load_1, DOFs_z_Load_1, Nodes_Load_1]=find_DOF_from_Nodes(Nodes_3D,[],40/81*L,H/2);
+N_Nodes_Load_1=length(DOFs_y_Load_1);
+for i=1:1:N_Nodes_Load_1
+    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.DOF=DOFs_z_Load_1(i);    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.U=0;
 end
 
 % Second loading line: displacement constraints
-[DOFx4, DOFy4, DOFz4, Node4]=find_DOF_from_Nodes(Nodes3D,[],41/81*L,H/2);
-M4=length(DOFy4);
-for i=1:1:M4
-    Constraint{3*M1+2*M2+M3+i}.DOF=DOFz4(i);    Constraint{3*M1+2*M2+M3+i}.U=0;
+[DOFs_x_Load_2, DOFs_y_Load_2, DOFs_z_Load_2, Nodes_Load_2]=find_DOF_from_Nodes(Nodes_3D,[],41/81*L,H/2);
+N_Nodes_Load_2=length(DOFs_y_Load_2);
+for i=1:1:N_Nodes_Load_2
+    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+i}.DOF=DOFs_z_Load_2(i);    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+i}.U=0;
 end
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,size(Nodes3D,1));
-for i=1:1:size(Nodes3D,1)
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,size(Nodes_3D,1));
+for i=1:1:size(Nodes_3D,1)
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
     Model.Node{i}.DOFz=3*i;
 end
 
-Model.Element=cell(1,size(Tetrahedrons,1));
-for i=1:1:size(Tetrahedrons,1)
-    Model.Element{i}.Nodes=Tetrahedrons(i,:);
+Model.Element=cell(1,size(Tetrahedra,1));
+for i=1:1:size(Tetrahedra,1)
+    Model.Element{i}.Nodes=Tetrahedra(i,:);
 
     Model.Element{i}.Type='tetra4';      % Element type
     Model.Element{i}.No_Int_Points=1;    % Number of integration points
@@ -187,11 +187,11 @@ Model=Model_Initialize(Model);
 
 % Loading Steps
 %----------------------------
-U_s=zeros(3*M1+2*M2+M3+M4,1);
+U_s=zeros(3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+N_Nodes_Load_2,1);
 
-Loading_Steps=cell(1,length(Displacement));
-for i=1:1:length(Displacement)
-    U_s(3*M1+2*M2+1:1:3*M1+2*M2+M3+M4)=Displacement(i);
+Loading_Steps=cell(1,length(Displacement_Prescribed));
+for i=1:1:length(Displacement_Prescribed)
+    U_s(3*N_Nodes_Hinge+2*N_Nodes_Roller+1:1:3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+N_Nodes_Load_2)=Displacement_Prescribed(i);
 
     Loading_Steps{i}.Force=[];
     Loading_Steps{i}.U_s=U_s;
@@ -218,25 +218,25 @@ title('Tensile Damage');
 Plot_Results(Job{end}.Model,Mag_Factor,19,1);
 title('Compressive Damage');
 
-Load=zeros(1,length(Job));
+Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Load(i)=0;
+    Reaction(i)=0;
 
-    for j=1:1:M3+M4
-        Load(i)=Load(i)+Job{i}.Model.Constraint{3*M1+2*M2+j}.F;
+    for j=1:1:N_Nodes_Load_1+N_Nodes_Load_2
+        Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+j}.F;
     end
 
-    Displacement(i)=Job{i}.Model.Constraint{3*M1+2*M2+1}.U;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
+    Displacement(i)=Job{i}.Model.Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+1}.U;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
 end
 
 figure;
 
-plot([0 -Displacement],[0 -Load],'-',-Displacement(Convergance==0),-Load(Convergance==0),'*r',...
-                                     -Displacement(Convergance==1),-Load(Convergance==1),'*b');
+plot([0 -Displacement],[0 -Reaction],'-',-Displacement(Convergence==0),-Reaction(Convergence==0),'*r',...
+                                     -Displacement(Convergence==1),-Reaction(Convergence==1),'*b');
 xlabel('Deflection (mm)');
 ylabel('Load (N)');

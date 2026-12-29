@@ -20,8 +20,8 @@ Diameter=12;    % Specimen diameter
 L=260;          % Specimen length
 Nr=2;           % Radial segments
 Nt=8;           % Circumferential segments
-nz=26;          % Axial segments
-Ex=10;          % Extra elements at each end
+Nz=26;          % Axial segments
+Nz_Extension=10;          % Extra elements at each end
 
 Material=cell(1,1);
 Material{1}.Name='Steel';                    % Material name
@@ -31,7 +31,7 @@ Material{1}.v=0.3;                           % Poisson's ratio
 % Equivalent plastic strain and yield stress
 Material{1}.Yield_Stress=[0 400;0.2 440];                       %Plastic strain and yield stress
 
-Displacement=[0.5:0.5:20]*(L+Ex*(L/nz))/1000;    % Prescribed displacement history
+Displacement_Prescribed=[0.5:0.5:20]*(L+Nz_Extension*(L/Nz))/1000;    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=10;                    % Maximum iterations
@@ -53,65 +53,65 @@ Mag_Factor=1;    % Deformation magnification factor
 
 % Mesh Generation
 %----------------------------
-dz=L/nz;
-z=[-Ex*dz L+Ex*dz];
+dz=L/Nz;
+z=[-Nz_Extension*dz L+Nz_Extension*dz];
 R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equivalent polygon radius
-[Nodes, Triangles, Quads]=Circle_Mesh(R,Nr,Nt);
-[Nodes3D,Prisms,Bricks] = Mesh2D_to_Mesh3D_2(Nodes,Triangles,Quads,z(1):dz:z(2));
+[Nodes_2D, Triangles, Quadrilaterals]=Circle_Mesh(R,Nr,Nt);
+[Nodes_3D,Wedges,Bricks] = Mesh2D_to_Mesh3D_2(Nodes_2D,Triangles,Quadrilaterals,z(1):dz:z(2));
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Upper ring axial constraints
 Constraint=cell(1,2*Nt+3);
-XX=zeros(1,Nt);
+x_upper_ring=zeros(1,Nt);
 for i=1:1:Nt
-    [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),L+(Ex-2)*dz);
-    Constraint{i}.DOF=DOFz;    Constraint{i}.U=0;
-    XX(i)=Nodes3D(Node,1);
+    [DOF_x_Upper_Ring, DOF_y_Upper_Ring, DOF_z_Upper_Ring, Node_Upper_Ring]=find_DOF_from_Nodes(Nodes_3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),L+(Nz_Extension-2)*dz);
+    Constraint{i}.DOF=DOF_z_Upper_Ring;    Constraint{i}.U=0;
+    x_upper_ring(i)=Nodes_3D(Node_Upper_Ring,1);
 end
 
 % Lower ring axial constraints
 for i=1:1:Nt
-    [DOFx, DOFy, DOFz, Node]=find_DOF_from_Nodes(Nodes3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),(-Ex+2)*dz);
-    Constraint{Nt+i}.DOF=DOFz;    Constraint{Nt+i}.U=0;
+    [DOF_x_Lower_Ring, DOF_y_Lower_Ring, DOF_z_Lower_Ring, Node_Lower_Ring]=find_DOF_from_Nodes(Nodes_3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),(-Nz_Extension+2)*dz);
+    Constraint{Nt+i}.DOF=DOF_z_Lower_Ring;    Constraint{Nt+i}.U=0;
 end
 
 % Bottom horizontal constraints (x and y)
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,R,0,-Ex*dz);
-Constraint{2*Nt+1}.DOF=DOFx1;    Constraint{2*Nt+1}.U=0;
-Constraint{2*Nt+2}.DOF=DOFy1;    Constraint{2*Nt+2}.U=0;
+[DOF_x_Bottom_PosX, DOF_y_Bottom_PosX, DOF_z_Bottom_PosX, Node_Bottom_PosX]=find_DOF_from_Nodes(Nodes_3D,R,0,-Nz_Extension*dz);
+Constraint{2*Nt+1}.DOF=DOF_x_Bottom_PosX;    Constraint{2*Nt+1}.U=0;
+Constraint{2*Nt+2}.DOF=DOF_y_Bottom_PosX;    Constraint{2*Nt+2}.U=0;
 
 % Bottom horizontal constraint (y)
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,-R,0,-Ex*dz);
-Constraint{2*Nt+3}.DOF=DOFy2;    Constraint{2*Nt+3}.U=0;
+[DOF_x_Bottom_NegX, DOF_y_Bottom_NegX, DOF_z_Bottom_NegX, Node_Bottom_NegX]=find_DOF_from_Nodes(Nodes_3D,-R,0,-Nz_Extension*dz);
+Constraint{2*Nt+3}.DOF=DOF_y_Bottom_NegX;    Constraint{2*Nt+3}.U=0;
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,size(Nodes3D,1));
-for i=1:1:size(Nodes3D,1)
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,size(Nodes_3D,1));
+for i=1:1:size(Nodes_3D,1)
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
     Model.Node{i}.DOFz=3*i;
 end
 
-NPrisms=size(Prisms,1);
-Model.Element=cell(1,NPrisms+size(Bricks,1));
-for i=1:1:NPrisms
-    Model.Element{i}.Nodes=Prisms(i,:);
+N_Wedges=size(Wedges,1);
+Model.Element=cell(1,N_Wedges+size(Bricks,1));
+for i=1:1:N_Wedges
+    Model.Element{i}.Nodes=Wedges(i,:);
     Model.Element{i}.Type='wdg6';        % Element type
     Model.Element{i}.No_Int_Points=6;    % Number of integration points
     Model.Element{i}.Material=1;         % Material index
 end
 
 for i=1:1:size(Bricks,1)
-    Model.Element{NPrisms+i}.Nodes=Bricks(i,:);
-    Model.Element{NPrisms+i}.Type='brick8';      % Element type
-    Model.Element{NPrisms+i}.No_Int_Points=8;    % Number of integration points
-    Model.Element{NPrisms+i}.Material=1;         % Material index
+    Model.Element{N_Wedges+i}.Nodes=Bricks(i,:);
+    Model.Element{N_Wedges+i}.Type='brick8';      % Element type
+    Model.Element{N_Wedges+i}.No_Int_Points=8;    % Number of integration points
+    Model.Element{N_Wedges+i}.Material=1;         % Material index
 end
 
 Model.Material=Material;
@@ -125,10 +125,10 @@ Model=Model_Initialize(Model);
 %----------------------------
 U_s=zeros(2*Nt+3,1);
 
-Loading_Steps=cell(1,length(Displacement));
-for i=1:1:length(Displacement)
+Loading_Steps=cell(1,length(Displacement_Prescribed));
+for i=1:1:length(Displacement_Prescribed)
     for j=1:1:Nt
-        U_s(j)=Displacement(i);
+        U_s(j)=Displacement_Prescribed(i);
     end
 
     Loading_Steps{i}.Force=[];
@@ -151,37 +151,37 @@ Plot_Results(Job{end}.Model,Mag_Factor,13,1);
 title('Plastic Internal Variable');
 
 % Gauge nodes
-[DOFxg1, DOFyg1, DOFzg1, Nodeg1]=find_DOF_from_Nodes(Nodes3D,0,0,L/2-100);
-[DOFxg2, DOFyg2, DOFzg2, Nodeg2]=find_DOF_from_Nodes(Nodes3D,0,0,L/2+100);
+[DOF_x_Gauge_Bottom, DOF_y_Gauge_Bottom, DOF_z_Gauge_Bottom, Node_Gauge_Bottom]=find_DOF_from_Nodes(Nodes_3D,0,0,L/2-100);
+[DOF_x_Gauge_Top, DOF_y_Gauge_Top, DOF_z_Gauge_Top, Node_Gauge_Top]=find_DOF_from_Nodes(Nodes_3D,0,0,L/2+100);
 
-Load=zeros(1,length(Job));
+Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
 Gauge_Extension=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Load(i)=0;
+    Reaction(i)=0;
 
     for j=1:1:Nt
-        Load(i)=Load(i)+Job{i}.Model.Constraint{j}.F;
+        Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{j}.F;
     end
 
     Displacement(i)=Job{i}.Model.Constraint{1}.U;
-    Gauge_Extension(i)=Job{i}.Model.Node{Nodeg2}.Uz-Job{i}.Model.Node{Nodeg1}.Uz;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
+    Gauge_Extension(i)=Job{i}.Model.Node{Node_Gauge_Top}.Uz-Job{i}.Model.Node{Node_Gauge_Bottom}.Uz;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
 end
 
 figure;
 
-plot([0 Displacement],[0 Load],'-',Displacement(Convergance==0),Load(Convergance==0),'*r',...
-                                   Displacement(Convergance==1),Load(Convergance==1),'*b');
+plot([0 Displacement],[0 Reaction],'-',Displacement(Convergence==0),Reaction(Convergence==0),'*r',...
+                                   Displacement(Convergence==1),Reaction(Convergence==1),'*b');
 xlabel('Axial Displacement (mm)');
 ylabel('Load (N)');
 
 figure;
 
-plot([0 Gauge_Extension],[0 Load],'-',Gauge_Extension(Convergance==0),Load(Convergance==0),'*r',...
-                                      Gauge_Extension(Convergance==1),Load(Convergance==1),'*b');
+plot([0 Gauge_Extension],[0 Reaction],'-',Gauge_Extension(Convergence==0),Reaction(Convergence==0),'*r',...
+                                      Gauge_Extension(Convergence==1),Reaction(Convergence==1),'*b');
 xlabel('Gauge Extension (mm)');
 ylabel('Load (N)');

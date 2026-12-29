@@ -16,9 +16,9 @@ clearvars; clc; close all;
 B=200;     % Width
 H=200;     % Height
 L=2000;    % Length
-nx=5;      % Segments in x-direction
-ny=20;     % Segments in y-direction
-nz=5;      % Segments in z-direction
+Nx=5;      % Segments in x-direction
+Ny=20;     % Segments in y-direction
+Nz=5;      % Segments in z-direction
 
 Material=cell(1,1);
 Material{1}.Name='Elastic';          % Material name
@@ -26,7 +26,7 @@ Material{1}.Type='Elastic Model';    % Constitutive model
 Material{1}.E=200000;                % Elastic modulus
 Material{1}.v=0.3;                   % Poisson's ratio
 
-Load=-[4:4:20]*10^5;    % Prescribed load history
+Load_Prescribed=-[4:4:20]*10^5;    % Prescribed load history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=50;                    % Maximum iterations
@@ -49,44 +49,44 @@ Mag_Factor=1;    % Deformation magnification factor
 % Mesh Generation
 %----------------------------
 y=[0 L];
-dx=B/nx;
-dy=L/ny;
-dz=H/nz;
+dx=B/Nx;
+dy=L/Ny;
+dz=H/Nz;
 
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
+[Nodes_2D, Quadrilaterals]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
 
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
-junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
+[Nodes_3D,Bricks] = Mesh2D_to_Mesh3D(Nodes_2D,Quadrilaterals,y(1):dy:y(2));
+Coordinates_Temp=Nodes_3D(:,2); Nodes_3D(:,2)=Nodes_3D(:,3); Nodes_3D(:,3)=Coordinates_Temp; Nodes_3D=Nodes_3D(end:-1:1,:);    % Swap y and z; reverse node order
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Right hinge constraints
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
-M1=length(DOFy1);
-for i=1:1:M1
-    Constraint{3*i-2}.DOF=DOFx1(i);    Constraint{3*i-2}.U=0;
-    Constraint{3*i-1}.DOF=DOFy1(i);    Constraint{3*i-1}.U=0;
-    Constraint{3*i}.DOF=DOFz1(i);      Constraint{3*i}.U=0;
+[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge, Nodes_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
+N_Nodes_Hinge=length(DOFs_y_Hinge);
+for i=1:1:N_Nodes_Hinge
+    Constraint{3*i-2}.DOF=DOFs_x_Hinge(i);    Constraint{3*i-2}.U=0;
+    Constraint{3*i-1}.DOF=DOFs_y_Hinge(i);    Constraint{3*i-1}.U=0;
+    Constraint{3*i}.DOF=DOFs_z_Hinge(i);      Constraint{3*i}.U=0;
 end
 
 % Left roller constraints
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],y(1),-H/2);
-M2=length(DOFy2);
-for i=1:1:M2
-    Constraint{3*M1+2*i-1}.DOF=DOFx2(i);    Constraint{3*M1+2*i-1}.U=0;
-    Constraint{3*M1+2*i}.DOF=DOFz2(i);      Constraint{3*M1+2*i}.U=0;
+[DOFs_x_Roller, DOFs_y_Roller, DOFs_z_Roller, Nodes_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
+N_Nodes_Roller=length(DOFs_y_Roller);
+for i=1:1:N_Nodes_Roller
+    Constraint{3*N_Nodes_Hinge+2*i-1}.DOF=DOFs_x_Roller(i);    Constraint{3*N_Nodes_Hinge+2*i-1}.U=0;
+    Constraint{3*N_Nodes_Hinge+2*i}.DOF=DOFs_z_Roller(i);      Constraint{3*N_Nodes_Hinge+2*i}.U=0;
 end
 
 % Midspan loading nodes
-[DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,[],(y(1)+y(2))/2,H/2);
+[DOFs_x_Load, DOFs_y_Load, DOFs_z_Load, Nodes_Load]=find_DOF_from_Nodes(Nodes_3D,[],(y(1)+y(2))/2,H/2);
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,size(Nodes3D,1));
-for i=1:1:size(Nodes3D,1)
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,size(Nodes_3D,1));
+for i=1:1:size(Nodes_3D,1)
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
@@ -111,16 +111,16 @@ Model=Model_Initialize(Model);
 
 % Loading Steps
 %----------------------------
-U_s=zeros(3*M1+2*M2,1);
+U_s=zeros(3*N_Nodes_Hinge+2*N_Nodes_Roller,1);
 
-Loading_Steps=cell(1,length(Load));
-Force=cell(1,length(DOFz3));
-for i=1:1:length(Load)
-    LL=length(DOFz3);
-    for j=1:1:LL
-        Force{j}.DOF=DOFz3(j); Force{j}.Magnitude=Load(i)/(LL-1);
+Loading_Steps=cell(1,length(Load_Prescribed));
+Force=cell(1,length(DOFs_z_Load));
+for i=1:1:length(Load_Prescribed)
+    N_Nodes_Load=length(DOFs_z_Load);
+    for j=1:1:N_Nodes_Load
+        Force{j}.DOF=DOFs_z_Load(j); Force{j}.Magnitude=Load_Prescribed(i)/(N_Nodes_Load-1);
     end
-    Force{1}.Magnitude=Force{1}.Magnitude/2; Force{LL}.Magnitude=Force{LL}.Magnitude/2;
+    Force{1}.Magnitude=Force{1}.Magnitude/2; Force{N_Nodes_Load}.Magnitude=Force{N_Nodes_Load}.Magnitude/2;
 
     Loading_Steps{i}.Force=Force;
     Loading_Steps{i}.U_s=[];
@@ -139,17 +139,17 @@ Plot_Results(Job{end}.Model,Mag_Factor,8,1);
 title('Normal Stress \sigma_{yy} (MPa)');
 
 Displacement=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Displacement(i)=Job{i}.Model.Node{Node3(ceil(end/2))}.Uz;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
+    Displacement(i)=Job{i}.Model.Node{Nodes_Load(ceil(end/2))}.Uz;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
 end
 
 figure;
 
-plot([0 -Displacement],[0 -Load],'-',-Displacement(Convergance==0),-Load(Convergance==0),'*r',...
-                                     -Displacement(Convergance==1),-Load(Convergance==1),'*b');
+plot([0 -Displacement],[0 -Load_Prescribed],'-',-Displacement(Convergence==0),-Load_Prescribed(Convergence==0),'*r',...
+                                     -Displacement(Convergence==1),-Load_Prescribed(Convergence==1),'*b');
 xlabel('Deflection (mm)');
 ylabel('Load (N)');

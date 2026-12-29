@@ -18,9 +18,9 @@ clearvars; clc; close all;
 B=50;      % Width
 H=200;     % Height
 L=2000;    % Length
-nx=2;      % Segments in x-direction
-ny=81;     % Segments in y-direction
-nz=8;      % Segments in z-direction
+Nx=2;      % Segments in x-direction
+Ny=81;     % Segments in y-direction
+Nz=8;      % Segments in z-direction
 
 Material=cell(1,4);
 Material{1}.Name='Concrete';                   % Material name
@@ -94,7 +94,7 @@ Material{4}.Name='Stiff Spring';        % Material name
 Material{4}.Type='Elastic Model 1D';    % Constitutive model
 Material{4}.E=100000000;                % Spring stiffness
 
-Displacement=-0.01*[20:20:1000];    % Prescribed displacement history
+Displacement_Prescribed=-0.01*[20:20:1000];    % Prescribed displacement history
 
 Analysis_Options.Iteration_Method='Newton-Raphson';    % Iteration method
 Analysis_Options.Max_Iterations=10;                    % Maximum iterations
@@ -117,62 +117,62 @@ Mag_Factor=10;    % Deformation magnification factor
 % Mesh Generation
 %----------------------------
 y=[0 L];
-dx=B/nx;
-dy=L/ny;
-dz=H/nz;
+dx=B/Nx;
+dy=L/Ny;
+dz=H/Nz;
 
-[Nodes, Rectangles]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
+[Nodes_2D, Quadrilaterals]=Rectangle_Mesh([-B/2:dx:B/2],[-H/2:dz:H/2]);
 
-[Nodes3D,Bricks] = Mesh2D_to_Mesh3D(Nodes,Rectangles,y(1):dy:y(2));
-junk=Nodes3D(:,2); Nodes3D(:,2)=Nodes3D(:,3); Nodes3D(:,3)=junk; Nodes3D=Nodes3D(end:-1:1,:);    % Swap y and z; reverse node order
+[Nodes_3D,Bricks] = Mesh2D_to_Mesh3D(Nodes_2D,Quadrilaterals,y(1):dy:y(2));
+Coordinates_Temp=Nodes_3D(:,2); Nodes_3D(:,2)=Nodes_3D(:,3); Nodes_3D(:,3)=Coordinates_Temp; Nodes_3D=Nodes_3D(end:-1:1,:);    % Swap y and z; reverse node order
 
 % Boundary Conditions and Node Selection
 %----------------------------
 % Right hinge constraints
-[DOFx1, DOFy1, DOFz1, Node1]=find_DOF_from_Nodes(Nodes3D,[],y(2),-H/2);
-M1=length(DOFy1);
-for i=1:1:M1
-    Constraint{3*i-2}.DOF=DOFx1(i);    Constraint{3*i-2}.U=0;
-    Constraint{3*i-1}.DOF=DOFy1(i);    Constraint{3*i-1}.U=0;
-    Constraint{3*i}.DOF=DOFz1(i);      Constraint{3*i}.U=0;
+[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge, Nodes_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
+N_Nodes_Hinge=length(DOFs_y_Hinge);
+for i=1:1:N_Nodes_Hinge
+    Constraint{3*i-2}.DOF=DOFs_x_Hinge(i);    Constraint{3*i-2}.U=0;
+    Constraint{3*i-1}.DOF=DOFs_y_Hinge(i);    Constraint{3*i-1}.U=0;
+    Constraint{3*i}.DOF=DOFs_z_Hinge(i);      Constraint{3*i}.U=0;
 end
 
 % Left roller constraints
-[DOFx2, DOFy2, DOFz2, Node2]=find_DOF_from_Nodes(Nodes3D,[],y(1),-H/2);
-M2=length(DOFy2);
-for i=1:1:M2
-    Constraint{3*M1+2*i-1}.DOF=DOFx2(i);    Constraint{3*M1+2*i-1}.U=0;
-    Constraint{3*M1+2*i}.DOF=DOFz2(i);      Constraint{3*M1+2*i}.U=0;
+[DOFs_x_Roller, DOFs_y_Roller, DOFs_z_Roller, Nodes_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
+N_Nodes_Roller=length(DOFs_y_Roller);
+for i=1:1:N_Nodes_Roller
+    Constraint{3*N_Nodes_Hinge+2*i-1}.DOF=DOFs_x_Roller(i);    Constraint{3*N_Nodes_Hinge+2*i-1}.U=0;
+    Constraint{3*N_Nodes_Hinge+2*i}.DOF=DOFs_z_Roller(i);      Constraint{3*N_Nodes_Hinge+2*i}.U=0;
 end
 
 % First loading line: displacement constraints
-[DOFx3, DOFy3, DOFz3, Node3]=find_DOF_from_Nodes(Nodes3D,[],40/81*L,H/2);
-M3=length(DOFy3);
-for i=1:1:M3
-    Constraint{3*M1+2*M2+i}.DOF=DOFz3(i);    Constraint{3*M1+2*M2+i}.U=0;
+[DOFs_x_Load_1, DOFs_y_Load_1, DOFs_z_Load_1, Nodes_Load_1]=find_DOF_from_Nodes(Nodes_3D,[],40/81*L,H/2);
+N_Nodes_Load_1=length(DOFs_y_Load_1);
+for i=1:1:N_Nodes_Load_1
+    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.DOF=DOFs_z_Load_1(i);    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.U=0;
 end
 
 % Second loading line: displacement constraints
-[DOFx4, DOFy4, DOFz4, Node4]=find_DOF_from_Nodes(Nodes3D,[],41/81*L,H/2);
-M4=length(DOFy4);
-for i=1:1:M4
-    Constraint{3*M1+2*M2+M3+i}.DOF=DOFz4(i);    Constraint{3*M1+2*M2+M3+i}.U=0;
+[DOFs_x_Load_2, DOFs_y_Load_2, DOFs_z_Load_2, Nodes_Load_2]=find_DOF_from_Nodes(Nodes_3D,[],41/81*L,H/2);
+N_Nodes_Load_2=length(DOFs_y_Load_2);
+for i=1:1:N_Nodes_Load_2
+    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+i}.DOF=DOFs_z_Load_2(i);    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+i}.U=0;
 end
 
 % Reinforcement
-[DOFx5, DOFy5, DOFz5, Node5]=find_DOF_from_Nodes(Nodes3D,0,[],-H/2+dz);
-Nodes3D=[Nodes3D ; Nodes3D(Node5,:)];
-LNodes3D=length(Nodes3D);
-Nbond=length(Node5);
-Node6=[LNodes3D-Nbond+1:LNodes3D];
+[DOFs_x_Concrete_Bond, DOFs_y_Concrete_Bond, DOFs_z_Concrete_Bond, Nodes_Concrete_Bond]=find_DOF_from_Nodes(Nodes_3D,0,[],-H/2+dz);
+Nodes_3D=[Nodes_3D ; Nodes_3D(Nodes_Concrete_Bond,:)];
+N_Nodes_3D=length(Nodes_3D);
+N_Bond_Pairs=length(Nodes_Concrete_Bond);
+Nodes_Reinforcement=[N_Nodes_3D-N_Bond_Pairs+1:N_Nodes_3D];
 
 % Model Definition
 %----------------------------
-Model.Node=cell(1,LNodes3D);
-for i=1:1:LNodes3D
-    Model.Node{i}.x=Nodes3D(i,1);
-    Model.Node{i}.y=Nodes3D(i,2);
-    Model.Node{i}.z=Nodes3D(i,3);
+Model.Node=cell(1,N_Nodes_3D);
+for i=1:1:N_Nodes_3D
+    Model.Node{i}.x=Nodes_3D(i,1);
+    Model.Node{i}.y=Nodes_3D(i,2);
+    Model.Node{i}.z=Nodes_3D(i,3);
 
     Model.Node{i}.DOFx=3*i-2;
     Model.Node{i}.DOFy=3*i-1;
@@ -180,9 +180,9 @@ for i=1:1:LNodes3D
 end
 
 % Concrete elements
-Nbricks=size(Bricks,1);
-Model.Element=cell(1,Nbricks+length(Node6)-1+3*Nbond);
-for i=1:1:Nbricks
+N_Bricks=size(Bricks,1);
+Model.Element=cell(1,N_Bricks+length(Nodes_Reinforcement)-1+3*N_Bond_Pairs);
+for i=1:1:N_Bricks
     Model.Element{i}.Nodes=Bricks(i,:);
 
     Model.Element{i}.Type='brick8';      % Element type
@@ -191,36 +191,36 @@ for i=1:1:Nbricks
 end
 
 % Steel reinforcement elements
-Nsteel=length(Node6)-1;
-for i=1:1:Nsteel
-    Model.Element{Nbricks+i}.Nodes=Node6([i i+1]);
+N_Elements_Steel=length(Nodes_Reinforcement)-1;
+for i=1:1:N_Elements_Steel
+    Model.Element{N_Bricks+i}.Nodes=Nodes_Reinforcement([i i+1]);
 
-    Model.Element{Nbricks+i}.Type='truss2';      % Element type
-    Model.Element{Nbricks+i}.No_Int_Points=1;    % Number of integration points
-    Model.Element{Nbricks+i}.Material=2;         % Material index
-    Model.Element{Nbricks+i}.A=78.5;             % Cross-sectional area
+    Model.Element{N_Bricks+i}.Type='truss2';      % Element type
+    Model.Element{N_Bricks+i}.No_Int_Points=1;    % Number of integration points
+    Model.Element{N_Bricks+i}.Material=2;         % Material index
+    Model.Element{N_Bricks+i}.A=78.5;             % Cross-sectional area
 end
 
 % Bond and transverse spring elements
-for i=1:1:Nbond
+for i=1:1:N_Bond_Pairs
     % Longitudinal bond spring
-    Model.Element{Nbricks+Nsteel+3*i-2}.Nodes=[Node5(i) Node6(i)];
-    Model.Element{Nbricks+Nsteel+3*i-2}.Type='spring2';       % Element type
-    Model.Element{Nbricks+Nsteel+3*i-2}.No_Int_Points=1;      % Number of integration points
-    Model.Element{Nbricks+Nsteel+3*i-2}.Material=3;           % Material index
-    Model.Element{Nbricks+Nsteel+3*i-2}.Direction=[0 1 0];    % Spring direction (unit vector)
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-2}.Nodes=[Nodes_Concrete_Bond(i) Nodes_Reinforcement(i)];
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-2}.Type='spring2';       % Element type
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-2}.No_Int_Points=1;      % Number of integration points
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-2}.Material=3;           % Material index
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-2}.Direction=[0 1 0];    % Spring direction (unit vector)
     % Transverse spring
-    Model.Element{Nbricks+Nsteel+3*i-1}.Nodes=[Node5(i) Node6(i)];
-    Model.Element{Nbricks+Nsteel+3*i-1}.Type='spring2';       % Element type
-    Model.Element{Nbricks+Nsteel+3*i-1}.No_Int_Points=1;      % Number of integration points
-    Model.Element{Nbricks+Nsteel+3*i-1}.Material=4;           % Material index
-    Model.Element{Nbricks+Nsteel+3*i-1}.Direction=[1 0 0];    % Spring direction (unit vector)
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-1}.Nodes=[Nodes_Concrete_Bond(i) Nodes_Reinforcement(i)];
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-1}.Type='spring2';       % Element type
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-1}.No_Int_Points=1;      % Number of integration points
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-1}.Material=4;           % Material index
+    Model.Element{N_Bricks+N_Elements_Steel+3*i-1}.Direction=[1 0 0];    % Spring direction (unit vector)
     % Transverse spring
-    Model.Element{Nbricks+Nsteel+3*i}.Nodes=[Node5(i) Node6(i)];
-    Model.Element{Nbricks+Nsteel+3*i}.Type='spring2';       % Element type
-    Model.Element{Nbricks+Nsteel+3*i}.No_Int_Points=1;      % Number of integration points
-    Model.Element{Nbricks+Nsteel+3*i}.Material=4;           % Material index
-    Model.Element{Nbricks+Nsteel+3*i}.Direction=[0 0 1];    % Spring direction (unit vector)
+    Model.Element{N_Bricks+N_Elements_Steel+3*i}.Nodes=[Nodes_Concrete_Bond(i) Nodes_Reinforcement(i)];
+    Model.Element{N_Bricks+N_Elements_Steel+3*i}.Type='spring2';       % Element type
+    Model.Element{N_Bricks+N_Elements_Steel+3*i}.No_Int_Points=1;      % Number of integration points
+    Model.Element{N_Bricks+N_Elements_Steel+3*i}.Material=4;           % Material index
+    Model.Element{N_Bricks+N_Elements_Steel+3*i}.Direction=[0 0 1];    % Spring direction (unit vector)
 end
 
 Model.Material=Material;
@@ -232,11 +232,11 @@ Model=Model_Initialize(Model);
 
 % Loading Steps
 %----------------------------
-U_s=zeros(3*M1+2*M2+M3+M4,1);
+U_s=zeros(3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+N_Nodes_Load_2,1);
 
-Loading_Steps=cell(1,length(Displacement));
-for i=1:1:length(Displacement)
-    U_s(3*M1+2*M2+1:1:3*M1+2*M2+M3+M4)=Displacement(i);
+Loading_Steps=cell(1,length(Displacement_Prescribed));
+for i=1:1:length(Displacement_Prescribed)
+    U_s(3*N_Nodes_Hinge+2*N_Nodes_Roller+1:1:3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+N_Nodes_Load_2)=Displacement_Prescribed(i);
 
     Loading_Steps{i}.Force=[];
     Loading_Steps{i}.U_s=U_s;
@@ -275,25 +275,25 @@ title('Tensile Damage');
 Plot_Results(Job{end}.Model,Mag_Factor,19,1);
 title('Compressive Damage');
 
-Load=zeros(1,length(Job));
+Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
-Convergance=zeros(1,length(Job));
-e_F=zeros(1,length(Job));
+Convergence=zeros(1,length(Job));
+Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Load(i)=0;
+    Reaction(i)=0;
 
-    for j=1:1:M3+M4
-        Load(i)=Load(i)+Job{i}.Model.Constraint{3*M1+2*M2+j}.F;
+    for j=1:1:N_Nodes_Load_1+N_Nodes_Load_2
+        Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+j}.F;
     end
 
-    Displacement(i)=Job{i}.Model.Constraint{3*M1+2*M2+1}.U;
-    Convergance(i)=Job{i}.Model.Analysis_Status.Convergance;
-    e_F(i)=Job{i}.Model.Analysis_Status.e_F;
+    Displacement(i)=Job{i}.Model.Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+1}.U;
+    Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
+    Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
 end
 
 figure;
 
-plot([0 -Displacement],[0 -Load],'-',-Displacement(Convergance==0),-Load(Convergance==0),'*r',...
-                                     -Displacement(Convergance==1),-Load(Convergance==1),'*b');
+plot([0 -Displacement],[0 -Reaction],'-',-Displacement(Convergence==0),-Reaction(Convergence==0),'*r',...
+                                     -Displacement(Convergence==1),-Reaction(Convergence==1),'*b');
 xlabel('Deflection (mm)');
 ylabel('Load (N)');
