@@ -63,7 +63,7 @@ Coordinates_Temp=Nodes_3D(:,2); Nodes_3D(:,2)=Nodes_3D(:,3); Nodes_3D(:,3)=Coord
 % Boundary Conditions and Node Selection
 %----------------------------
 % Right hinge constraints
-[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge, Nodes_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
+[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
 N_Nodes_Hinge=length(DOFs_y_Hinge);
 for i=1:1:N_Nodes_Hinge
     Constraint{3*i-2}.DOF=DOFs_x_Hinge(i);    Constraint{3*i-2}.U=0;
@@ -72,15 +72,15 @@ for i=1:1:N_Nodes_Hinge
 end
 
 % Left roller constraints
-[DOFs_x_Roller, DOFs_y_Roller, DOFs_z_Roller, Nodes_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
-N_Nodes_Roller=length(DOFs_y_Roller);
+[DOFs_x_Roller, ~, DOFs_z_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
+N_Nodes_Roller=length(DOFs_z_Roller);
 for i=1:1:N_Nodes_Roller
     Constraint{3*N_Nodes_Hinge+2*i-1}.DOF=DOFs_x_Roller(i);    Constraint{3*N_Nodes_Hinge+2*i-1}.U=0;
     Constraint{3*N_Nodes_Hinge+2*i}.DOF=DOFs_z_Roller(i);      Constraint{3*N_Nodes_Hinge+2*i}.U=0;
 end
 
 % Midspan loading nodes
-[DOFs_x_Load, DOFs_y_Load, DOFs_z_Load, Nodes_Load]=find_DOF_from_Nodes(Nodes_3D,[],(y(1)+y(2))/2,H/2);
+[~, ~, DOFs_z_Load, Nodes_Load]=find_DOF_from_Nodes(Nodes_3D,[],(y(1)+y(2))/2,H/2);
 
 % Model Definition
 %----------------------------
@@ -113,14 +113,15 @@ Model=Model_Initialize(Model);
 
 % Loading Steps
 %----------------------------
-U_s=zeros(3*N_Nodes_Hinge+2*N_Nodes_Roller,1);
-
+N_Nodes_Load=length(DOFs_z_Load);
 Loading_Steps=cell(1,length(Load_Prescribed));
-Force=cell(1,length(DOFs_z_Load));
+Force=cell(1,N_Nodes_Load);
+for j=1:1:N_Nodes_Load
+    Force{j}.DOF=DOFs_z_Load(j);
+end
 for i=1:1:length(Load_Prescribed)
-    N_Nodes_Load=length(DOFs_z_Load);
     for j=1:1:N_Nodes_Load
-        Force{j}.DOF=DOFs_z_Load(j); Force{j}.Magnitude=Load_Prescribed(i)/(N_Nodes_Load-1);
+        Force{j}.Magnitude=Load_Prescribed(i)/(N_Nodes_Load-1);
     end
     Force{1}.Magnitude=Force{1}.Magnitude/2; Force{N_Nodes_Load}.Magnitude=Force{N_Nodes_Load}.Magnitude/2;
 
@@ -143,10 +144,15 @@ title('Normal Stress \sigma_{yy} (MPa)');
 Plot_Results(Job{end}.Model,Mag_Factor,13,1);
 title('Plastic Internal Variable');
 
+Load=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
 Convergence=zeros(1,length(Job));
 Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
+    for j=1:1:length(Job{i}.Model.Force)
+        Load(i)=Load(i)+Job{i}.Model.Force{j}.Magnitude;
+    end
+
     Displacement(i)=Job{i}.Model.Node{Nodes_Load(ceil(end/2))}.Uz;
     Convergence(i)=Job{i}.Model.Analysis_Status.Convergance;
     Force_Error(i)=Job{i}.Model.Analysis_Status.e_F;
@@ -154,7 +160,7 @@ end
 
 figure;
 
-plot([0 -Displacement],[0 -Load_Prescribed],'-',-Displacement(Convergence==0),-Load_Prescribed(Convergence==0),'*r',...
-                                     -Displacement(Convergence==1),-Load_Prescribed(Convergence==1),'*b');
+plot([0 -Displacement],[0 -Load],'-',-Displacement(Convergence==0),-Load(Convergence==0),'*r',...
+                                     -Displacement(Convergence==1),-Load(Convergence==1),'*b');
 xlabel('Deflection (mm)');
 ylabel('Load (N)');

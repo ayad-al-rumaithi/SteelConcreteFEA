@@ -120,7 +120,7 @@ Coordinates_Temp=Nodes_3D(:,2); Nodes_3D(:,2)=Nodes_3D(:,3); Nodes_3D(:,3)=Coord
 % Boundary Conditions and Node Selection
 %----------------------------
 % Right hinge constraints
-[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge, Nodes_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
+[DOFs_x_Hinge, DOFs_y_Hinge, DOFs_z_Hinge]=find_DOF_from_Nodes(Nodes_3D,[],y(2),-H/2);
 N_Nodes_Hinge=length(DOFs_y_Hinge);
 for i=1:1:N_Nodes_Hinge
     Constraint{3*i-2}.DOF=DOFs_x_Hinge(i);    Constraint{3*i-2}.U=0;
@@ -129,29 +129,29 @@ for i=1:1:N_Nodes_Hinge
 end
 
 % Left roller constraints
-[DOFs_x_Roller, DOFs_y_Roller, DOFs_z_Roller, Nodes_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
-N_Nodes_Roller=length(DOFs_y_Roller);
+[DOFs_x_Roller, ~, DOFs_z_Roller]=find_DOF_from_Nodes(Nodes_3D,[],y(1),-H/2);
+N_Nodes_Roller=length(DOFs_z_Roller);
 for i=1:1:N_Nodes_Roller
     Constraint{3*N_Nodes_Hinge+2*i-1}.DOF=DOFs_x_Roller(i);    Constraint{3*N_Nodes_Hinge+2*i-1}.U=0;
     Constraint{3*N_Nodes_Hinge+2*i}.DOF=DOFs_z_Roller(i);      Constraint{3*N_Nodes_Hinge+2*i}.U=0;
 end
 
 % First loading line: displacement constraints
-[DOFs_x_Load_1, DOFs_y_Load_1, DOFs_z_Load_1, Nodes_Load_1]=find_DOF_from_Nodes(Nodes_3D,[],40/81*L,H/2);
-N_Nodes_Load_1=length(DOFs_y_Load_1);
+[~, ~, DOFs_z_Load_1]=find_DOF_from_Nodes(Nodes_3D,[],40/81*L,H/2);
+N_Nodes_Load_1=length(DOFs_z_Load_1);
 for i=1:1:N_Nodes_Load_1
     Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.DOF=DOFs_z_Load_1(i);    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+i}.U=0;
 end
 
 % Second loading line: displacement constraints
-[DOFs_x_Load_2, DOFs_y_Load_2, DOFs_z_Load_2, Nodes_Load_2]=find_DOF_from_Nodes(Nodes_3D,[],41/81*L,H/2);
-N_Nodes_Load_2=length(DOFs_y_Load_2);
+[~, ~, DOFs_z_Load_2]=find_DOF_from_Nodes(Nodes_3D,[],41/81*L,H/2);
+N_Nodes_Load_2=length(DOFs_z_Load_2);
 for i=1:1:N_Nodes_Load_2
     Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+i}.DOF=DOFs_z_Load_2(i);    Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+N_Nodes_Load_1+i}.U=0;
 end
 
 % Reinforcement
-[DOFs_x_Reinforcement, DOFs_y_Reinforcement, DOFs_z_Reinforcement, Nodes_Reinforcement]=find_DOF_from_Nodes(Nodes_3D,0,[],-H/2+dz);
+[~, ~, ~, Nodes_Reinforcement]=find_DOF_from_Nodes(Nodes_3D,0,[],-H/2+dz);
 
 % Model Definition
 %----------------------------
@@ -244,8 +244,6 @@ Displacement=zeros(1,length(Job));
 Convergence=zeros(1,length(Job));
 Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Reaction(i)=0;
-
     for j=1:1:N_Nodes_Load_1+N_Nodes_Load_2
         Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{3*N_Nodes_Hinge+2*N_Nodes_Roller+j}.F;
     end

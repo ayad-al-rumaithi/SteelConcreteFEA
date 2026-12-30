@@ -66,7 +66,7 @@ Nodes_3D(:,1)=Nodes_3D(:,1)+Imperfection;    % Geometric imperfection
 % Boundary Conditions and Node Selection
 %----------------------------
 % Top hinge constraints
-[DOFs_x_Top, DOFs_y_Top, DOFs_z_Top, Nodes_Top]=find_DOF_from_Nodes(Nodes_3D,[],[],L);
+[DOFs_x_Top, DOFs_y_Top, DOFs_z_Top]=find_DOF_from_Nodes(Nodes_3D,[],[],L);
 N_Nodes_Top=length(DOFs_y_Top);
 for i=1:1:N_Nodes_Top
     Constraint{3*i-2}.DOF=DOFs_x_Top(i);    Constraint{3*i-2}.U=0;
@@ -75,7 +75,7 @@ for i=1:1:N_Nodes_Top
 end
 
 % Bottom hinge constraints
-[DOFs_x_Bottom, DOFs_y_Bottom, DOFs_z_Bottom, Nodes_Bottom]=find_DOF_from_Nodes(Nodes_3D,[],[],0);
+[DOFs_x_Bottom, DOFs_y_Bottom, DOFs_z_Bottom]=find_DOF_from_Nodes(Nodes_3D,[],[],0);
 N_Nodes_Bottom=length(DOFs_y_Bottom);
 for i=1:1:N_Nodes_Bottom
     Constraint{3*N_Nodes_Top+3*i-2}.DOF=DOFs_x_Bottom(i);    Constraint{3*N_Nodes_Top+3*i-2}.U=0;
@@ -137,16 +137,14 @@ Plot_Results(Job{end}.Model,Mag_Factor,9,1);
 title('Second Piola-Kirchhoff Stress S_{zz} (MPa)');
 
 % Axial displacement measurement nodes
-[DOF_x_Gauge_Bottom, DOF_y_Gauge_Bottom, DOF_z_Gauge_Bottom, Node_Gauge_Bottom]=find_DOF_from_Nodes(Nodes_3D,0,0,0);
-[DOF_x_Gauge_Top, DOF_y_Gauge_Top, DOF_z_Gauge_Top, Node_Gauge_Top]=find_DOF_from_Nodes(Nodes_3D,0,0,L);
+[~, ~, ~, Node_Gauge_Bottom]=find_DOF_from_Nodes(Nodes_3D,0,0,0);
+[~, ~, ~, Node_Gauge_Top]=find_DOF_from_Nodes(Nodes_3D,0,0,L);
 
 Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
 Convergence=zeros(1,length(Job));
 Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Reaction(i)=0;
-
     for j=1:1:N_Nodes_Top
         Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{3*j}.F;
     end

@@ -63,26 +63,24 @@ R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equiva
 %----------------------------
 % Upper ring axial constraints
 Constraint=cell(1,2*Nt+3);
-x_upper_ring=zeros(1,Nt);
 for i=1:1:Nt
-    [DOF_x_Upper_Ring, DOF_y_Upper_Ring, DOF_z_Upper_Ring, Node_Upper_Ring]=find_DOF_from_Nodes(Nodes_3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),L+(Nz_Extension-2)*dz);
+    [~, ~, DOF_z_Upper_Ring]=find_DOF_from_Nodes(Nodes_3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),L+(Nz_Extension-2)*dz);
     Constraint{i}.DOF=DOF_z_Upper_Ring;    Constraint{i}.U=0;
-    x_upper_ring(i)=Nodes_3D(Node_Upper_Ring,1);
 end
 
 % Lower ring axial constraints
 for i=1:1:Nt
-    [DOF_x_Lower_Ring, DOF_y_Lower_Ring, DOF_z_Lower_Ring, Node_Lower_Ring]=find_DOF_from_Nodes(Nodes_3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),(-Nz_Extension+2)*dz);
+    [~, ~, DOF_z_Lower_Ring]=find_DOF_from_Nodes(Nodes_3D,R*cosd(360*(i-1)/Nt),R*sind(360*(i-1)/Nt),(-Nz_Extension+2)*dz);
     Constraint{Nt+i}.DOF=DOF_z_Lower_Ring;    Constraint{Nt+i}.U=0;
 end
 
 % Bottom horizontal constraints (x and y)
-[DOF_x_Bottom_PosX, DOF_y_Bottom_PosX, DOF_z_Bottom_PosX, Node_Bottom_PosX]=find_DOF_from_Nodes(Nodes_3D,R,0,-Nz_Extension*dz);
+[DOF_x_Bottom_PosX, DOF_y_Bottom_PosX]=find_DOF_from_Nodes(Nodes_3D,R,0,-Nz_Extension*dz);
 Constraint{2*Nt+1}.DOF=DOF_x_Bottom_PosX;    Constraint{2*Nt+1}.U=0;
 Constraint{2*Nt+2}.DOF=DOF_y_Bottom_PosX;    Constraint{2*Nt+2}.U=0;
 
 % Bottom horizontal constraint (y)
-[DOF_x_Bottom_NegX, DOF_y_Bottom_NegX, DOF_z_Bottom_NegX, Node_Bottom_NegX]=find_DOF_from_Nodes(Nodes_3D,-R,0,-Nz_Extension*dz);
+[~, DOF_y_Bottom_NegX]=find_DOF_from_Nodes(Nodes_3D,-R,0,-Nz_Extension*dz);
 Constraint{2*Nt+3}.DOF=DOF_y_Bottom_NegX;    Constraint{2*Nt+3}.U=0;
 
 % Model Definition
@@ -151,8 +149,8 @@ Plot_Results(Job{end}.Model,Mag_Factor,13,1);
 title('Plastic Internal Variable');
 
 % Gauge nodes
-[DOF_x_Gauge_Bottom, DOF_y_Gauge_Bottom, DOF_z_Gauge_Bottom, Node_Gauge_Bottom]=find_DOF_from_Nodes(Nodes_3D,0,0,L/2-100);
-[DOF_x_Gauge_Top, DOF_y_Gauge_Top, DOF_z_Gauge_Top, Node_Gauge_Top]=find_DOF_from_Nodes(Nodes_3D,0,0,L/2+100);
+[~, ~, ~, Node_Gauge_Bottom]=find_DOF_from_Nodes(Nodes_3D,0,0,L/2-100);
+[~, ~, ~, Node_Gauge_Top]=find_DOF_from_Nodes(Nodes_3D,0,0,L/2+100);
 
 Reaction=zeros(1,length(Job));
 Displacement=zeros(1,length(Job));
@@ -160,8 +158,6 @@ Gauge_Extension=zeros(1,length(Job));
 Convergence=zeros(1,length(Job));
 Force_Error=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Reaction(i)=0;
-
     for j=1:1:Nt
         Reaction(i)=Reaction(i)+Job{i}.Model.Constraint{j}.F;
     end

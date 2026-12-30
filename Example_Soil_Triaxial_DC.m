@@ -65,26 +65,26 @@ R=sqrt(pi/4*Diameter^2/(Nt*cosd(360/(2*Nt))*sind(360/(2*Nt))));    % Area-equiva
 % Boundary Conditions and Node Selection
 %----------------------------
 % Top axial constraints
-[DOFs_x_Top, DOFs_y_Top, DOFs_z_Top, Nodes_Top]=find_DOF_from_Nodes(Nodes_3D,[],[],L);
+[~, ~, DOFs_z_Top]=find_DOF_from_Nodes(Nodes_3D,[],[],L);
 N_Nodes_Top=length(DOFs_z_Top);
 for i=1:1:N_Nodes_Top
     Constraint{i}.DOF=DOFs_z_Top(i);    Constraint{i}.U=0;
 end
 
 % Bottom axial constraints
-[DOFs_x_Bottom, DOFs_y_Bottom, DOFs_z_Bottom, Nodes_Bottom]=find_DOF_from_Nodes(Nodes_3D,[],[],0);
+[~, ~, DOFs_z_Bottom]=find_DOF_from_Nodes(Nodes_3D,[],[],0);
 N_Nodes_Bottom=length(DOFs_z_Bottom);
 for i=1:1:N_Nodes_Bottom
     Constraint{N_Nodes_Top+i}.DOF=DOFs_z_Bottom(i);    Constraint{N_Nodes_Top+i}.U=0;
 end
 
 % Bottom horizontal constraints (x and y)
-[DOF_x_Bottom_PosX, DOF_y_Bottom_PosX, DOF_z_Bottom_PosX, Node_Bottom_PosX]=find_DOF_from_Nodes(Nodes_3D,R,0,0);
+[DOF_x_Bottom_PosX, DOF_y_Bottom_PosX]=find_DOF_from_Nodes(Nodes_3D,R,0,0);
 Constraint{N_Nodes_Top+N_Nodes_Bottom+1}.DOF=DOF_x_Bottom_PosX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+1}.U=0;
 Constraint{N_Nodes_Top+N_Nodes_Bottom+2}.DOF=DOF_y_Bottom_PosX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+2}.U=0;
 
 % Bottom horizontal constraint (y)
-[DOF_x_Bottom_NegX, DOF_y_Bottom_NegX, DOF_z_Bottom_NegX, Node_Bottom_NegX]=find_DOF_from_Nodes(Nodes_3D,-R,0,0);
+[~, DOF_y_Bottom_NegX]=find_DOF_from_Nodes(Nodes_3D,-R,0,0);
 Constraint{N_Nodes_Top+N_Nodes_Bottom+3}.DOF=DOF_y_Bottom_NegX;    Constraint{N_Nodes_Top+N_Nodes_Bottom+3}.U=0;
 
 % Model Definition
@@ -186,7 +186,6 @@ Convergence=zeros(1,length(Job));
 Force_Error=zeros(1,length(Job));
 Pressure_Confinement_Current=zeros(1,length(Job));
 for i=1:1:length(Job)
-    Reaction(i)=0;
     for j=1:1:N_Nodes_Top
         Reaction(i)=Reaction(i)-Job{i}.Model.Constraint{j}.F;
     end
